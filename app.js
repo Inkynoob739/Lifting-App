@@ -453,6 +453,34 @@ function addWorkoutFeedback(container, draft = null) {
   notesInput.addEventListener("input", saveDraft);
 }
 
+// Lightweight save notification
+function showToast(message) {
+  let toast = document.getElementById("app-toast");
+
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "app-toast";
+    toast.className = "app-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    document.body.appendChild(toast);
+  }
+
+  toast.textContent = message;
+  toast.classList.remove("show");
+
+  // Restart the animation if another notification appears
+  void toast.offsetWidth;
+
+  toast.classList.add("show");
+
+  clearTimeout(toast.timeout);
+
+  toast.timeout = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 2500);
+}
+
 // Save workout
 function finishWorkout() {
   
@@ -521,7 +549,7 @@ function finishWorkout() {
   // Refresh history
   renderHistory();
 
-  alert("Workout saved successfully!");
+  showToast("Workout saved successfully");
 }
 
 let pendingDeleteIndex = null;
