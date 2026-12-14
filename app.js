@@ -504,17 +504,23 @@ function finishWorkout() {
     notes
   });
 
+    // Save completed workout
   saveWorkouts(workouts);
 
+  // Clear the saved draft
   localStorage.removeItem(DRAFT_KEY);
 
+  // Reset the workout screen with fresh, empty sets
   currentWorkout = null;
+  loadWorkout();
 
+  // Keep the saved status visible
   document.getElementById("workout-status").textContent = "Saved";
 
-  alert("Workout saved successfully!");
-
+  // Refresh history
   renderHistory();
+
+  alert("Workout saved successfully!");
 }
 
 // Workout history
