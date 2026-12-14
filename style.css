@@ -214,25 +214,36 @@ main {
   bottom: 0;
   left: 0;
   right: 0;
-  display: flex;
-  justify-content: space-around;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   background: #111722;
   border-top: 1px solid var(--border);
-  padding: 10px 4px calc(10px + env(safe-area-inset-bottom));
+  padding: 0 4px env(safe-area-inset-bottom);
   z-index: 10;
 }
 
 .nav-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 58px;
   background: transparent;
   border: none;
   color: var(--muted);
-  font-size: 11px;
-  padding: 9px 7px;
+  font-size: 12px;
+  padding: 12px 4px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .nav-button.active {
   color: var(--accent);
   font-weight: bold;
+}
+
+.nav-button:active {
+  background: var(--surface-light);
 }
 
 .history-card, .progress-card {
