@@ -1,3 +1,6 @@
+const STORAGE_KEY = "liftingAppWorkouts";
+const DRAFT_KEY = "liftingAppDraft";
+
 
 const workoutSchedule = {
   1: {
@@ -76,6 +79,67 @@ function saveWorkouts(workouts) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(workouts));
 }
 
+
+function getLocalDateKey() {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function saveDraft() {
+  if (!currentWorkout) return;
+
+  const exercises = [];
+
+  document.querySelectorAll(".exercise-card").forEach(card => {
+    const sets = [];
+
+    card.querySelectorAll(".set-row").forEach(row => {
+      const inputs = row.querySelectorAll("input");
+
+      sets.push({
+        weight: inputs[0].value,
+        reps: inputs[1].value
+      });
+    });
+
+    exercises.push({
+      name: card.dataset.exercise,
+      sets
+    });
+  });
+
+  const draft = {
+    dateKey: getLocalDateKey(),
+    name: currentWorkout.name,
+    exercises
+  };
+
+  localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+
+  document.getElementById("workout-status").textContent = "Saved";
+}
+
+function getDraft() {
+  try {
+    const draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
+
+    if (draft && draft.dateKey === getLocalDateKey()) {
+      return draft;
+    }
+
+    localStorage.removeItem(DRAFT_KEY);
+    return null;
+  } catch {
+    localStorage.removeItem(DRAFT_KEY);
+    return null;
+  }
+}
+
+
 // Navigation
 document.querySelectorAll(".nav-button").forEach(button => {
   button.addEventListener("click", () => {
@@ -109,13 +173,18 @@ function showPage(pageName) {
 }
 
 // Create today's workout
+
 function loadWorkout() {
   const today = new Date();
   const day = today.getDay();
   const scheduledWorkout = workoutSchedule[day];
+  const draft = getDraft();
 
   document.getElementById("day-title").textContent =
     scheduledWorkout.name;
+
+  document.getElementById("workout-status").textContent =
+    draft && draft.name === scheduledWorkout.name ? "Restored" : "Ready";
 
   const exerciseList = document.getElementById("exercise-list");
   exerciseList.innerHTML = "";
@@ -132,12 +201,18 @@ function loadWorkout() {
 
   currentWorkout = {
     date: today.toISOString(),
-    name: scheduledWorkout.name,
-    exercises: []
+    name: scheduledWorkout.name
   };
 
+  const canRestore =
+    draft && draft.name === scheduledWorkout.name;
+
   scheduledWorkout.exercises.forEach(exercise => {
-    addExerciseCard(exercise, exerciseList);
+    const savedExercise = canRestore
+      ? draft.exercises.find(item => item.name === exercise)
+      : null;
+
+    addExerciseCard(exercise, exerciseList, savedExercise);
   });
 
   const finishButton = document.createElement("button");
@@ -148,8 +223,10 @@ function loadWorkout() {
   exerciseList.appendChild(finishButton);
 }
 
+
 // Create an exercise card
-function addExerciseCard(exerciseName, container) {
+
+function addExerciseCard(exerciseName, container, savedExercise = null) {
   const card = document.createElement("div");
   card.className = "exercise-card";
   card.dataset.exercise = exerciseName;
@@ -174,19 +251,27 @@ function addExerciseCard(exerciseName, container) {
 
   const setsContainer = card.querySelector(".sets-container");
 
-  // Start with three empty sets
-  for (let i = 0; i < 3; i++) {
-    addSetRow(setsContainer);
+  if (savedExercise && savedExercise.sets.length > 0) {
+    savedExercise.sets.forEach(set => {
+      addSetRow(setsContainer, set.weight, set.reps);
+    });
+  } else {
+    for (let i = 0; i < 3; i++) {
+      addSetRow(setsContainer);
+    }
   }
 
   card.querySelector(".add-set").addEventListener("click", () => {
     addSetRow(setsContainer);
+    saveDraft();
   });
 
   container.appendChild(card);
 }
 
+
 // Add a set row
+
 function addSetRow(container, weight = "", reps = "") {
   const row = document.createElement("div");
   row.className = "set-row";
@@ -204,14 +289,20 @@ function addSetRow(container, weight = "", reps = "") {
   inputs[0].value = weight;
   inputs[1].value = reps;
 
+  inputs.forEach(input => {
+    input.addEventListener("input", saveDraft);
+  });
+
   row.querySelector(".remove-set").addEventListener("click", () => {
     row.remove();
     updateSetNumbers(container);
+    saveDraft();
   });
 
   container.appendChild(row);
   updateSetNumbers(container);
 }
+
 
 // Keep set numbering in order
 function updateSetNumbers(container) {
@@ -222,6 +313,7 @@ function updateSetNumbers(container) {
 
 // Save workout
 function finishWorkout() {
+  
   if (!currentWorkout) return;
 
   const exerciseCards = document.querySelectorAll(".exercise-card");
@@ -261,6 +353,8 @@ function finishWorkout() {
   });
 
   saveWorkouts(workouts);
+
+  localStorage.removeItem(DRAFT_KEY);
 
   currentWorkout = null;
 
