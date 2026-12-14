@@ -523,10 +523,91 @@ function finishWorkout() {
   alert("Workout saved successfully!");
 }
 
+let pendingDeleteIndex = null;
+
+function openDeleteWorkoutDialog(index, workoutName) {
+  let dialog = document.getElementById("delete-workout-dialog");
+
+  // Create the modal the first time it is needed
+  if (!dialog) {
+    dialog = document.createElement("div");
+    dialog.id = "delete-workout-dialog";
+    dialog.className = "delete-dialog-overlay";
+
+    dialog.innerHTML = `
+      <div class="delete-dialog" role="dialog"
+           aria-modal="true" aria-labelledby="delete-dialog-title">
+        <h3 id="delete-dialog-title">Delete Workout?</h3>
+        <p class="delete-dialog-message"></p>
+
+        <div class="delete-dialog-actions">
+          <button class="cancel-delete">Cancel</button>
+          <button class="confirm-delete">Delete Workout</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(dialog);
+
+    dialog.querySelector(".cancel-delete").addEventListener("click", closeDeleteWorkoutDialog);
+
+    dialog.querySelector(".confirm-delete").addEventListener("click", deletePendingWorkout);
+
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) {
+        closeDeleteWorkoutDialog();
+      }
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        closeDeleteWorkoutDialog();
+      }
+    });
+  }
+
+  pendingDeleteIndex = index;
+
+  dialog.querySelector(".delete-dialog-message").textContent =
+    `Are you sure you want to delete "${workoutName}"? This action cannot be undone.`;
+
+  dialog.classList.add("active");
+  dialog.querySelector(".cancel-delete").focus();
+}
+
+function closeDeleteWorkoutDialog() {
+  const dialog = document.getElementById("delete-workout-dialog");
+
+  if (dialog) {
+    dialog.classList.remove("active");
+  }
+
+  pendingDeleteIndex = null;
+}
+
+function deletePendingWorkout() {
+  if (pendingDeleteIndex === null) return;
+
+  const workouts = getSavedWorkouts();
+
+  if (pendingDeleteIndex < 0 || pendingDeleteIndex >= workouts.length) {
+    closeDeleteWorkoutDialog();
+    return;
+  }
+
+  workouts.splice(pendingDeleteIndex, 1);
+
+  saveWorkouts(workouts);
+
+  closeDeleteWorkoutDialog();
+  renderHistory();
+}
+
 // Workout history
 function renderHistory() {
   const container = document.getElementById("history-list");
-  const workouts = getSavedWorkouts().slice().reverse();
+  const allWorkouts = getSavedWorkouts();
+  const workouts = allWorkouts.slice().reverse();
 
   container.innerHTML = "";
 
@@ -539,7 +620,8 @@ function renderHistory() {
     return;
   }
 
-  workouts.forEach(workout => {
+  workouts.forEach((workout, displayIndex) => {
+    const workoutIndex = allWorkouts.length - 1 - displayIndex;
     const date = new Date(workout.completedAt || workout.date);
     const exerciseCount = workout.exercises.length;
     const setCount = workout.exercises.reduce(
@@ -556,7 +638,20 @@ function renderHistory() {
     details.textContent =
       `${date.toLocaleDateString()} · ${exerciseCount} exercises · ${setCount} sets`;
 
-        card.append(title, details);
+    const header = document.createElement("div");
+    header.className = "history-card-header";
+
+    const deleteButton = document.createElement("button");
+  deleteButton.className = "delete-workout-button";
+  deleteButton.textContent = "Delete";
+  deleteButton.setAttribute("aria-label", `Delete ${workout.name} workout`);
+
+  deleteButton.addEventListener("click", () => {
+  openDeleteWorkoutDialog(workoutIndex, workout.name);
+});
+
+header.append(title, deleteButton);
+card.append(header, details);
 
     if (workout.difficulty != null) {
       const difficulty = document.createElement("p");
