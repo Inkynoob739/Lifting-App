@@ -1,1 +1,273 @@
+:root {
+  --background: #0b0f17;
+  --surface: #151c28;
+  --surface-light: #1d2736;
+  --border: #293447;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #60a5fa;
+  --green: #4ade80;
+  --danger: #f87171;
+}
 
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+  padding-bottom: 85px;
+}
+
+button, input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+h1, h2, h3, p {
+  margin-top: 0;
+}
+
+h1 {
+  font-size: 23px;
+  margin-bottom: 0;
+}
+
+h2 {
+  font-size: 21px;
+  margin-bottom: 16px;
+}
+
+h3 {
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.eyebrow {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+
+#settings-button {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 19px;
+}
+
+main {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 20px 15px;
+}
+
+.page {
+  display: none;
+}
+
+.page.active {
+  display: block;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.status {
+  background: #173323;
+  color: var(--green);
+  border-radius: 20px;
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+.exercise-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px;
+  margin-bottom: 11px;
+}
+
+.exercise-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 11px;
+}
+
+.exercise-top h3 {
+  margin: 0;
+}
+
+.exercise-top span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.set-header, .set-row {
+  display: grid;
+  grid-template-columns: 35px 1fr 1fr 35px;
+  gap: 8px;
+  align-items: center;
+}
+
+.set-header {
+  color: var(--muted);
+  font-size: 10px;
+  padding: 0 3px 6px;
+}
+
+.set-row {
+  margin-bottom: 7px;
+}
+
+.set-number {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.set-row input {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface-light);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  padding: 9px 7px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.set-row input:focus {
+  outline: 1px solid var(--accent);
+  border-color: var(--accent);
+}
+
+.remove-set {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.add-set, .primary-button, .secondary-button {
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.add-set {
+  width: 100%;
+  background: transparent;
+  border: 1px dashed var(--border);
+  color: var(--accent);
+  margin-top: 4px;
+}
+
+.primary-button {
+  background: var(--accent);
+  border: none;
+  color: #07111f;
+}
+
+.secondary-button {
+  background: var(--surface-light);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.finish-workout {
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-around;
+  background: #111722;
+  border-top: 1px solid var(--border);
+  padding: 10px 4px calc(10px + env(safe-area-inset-bottom));
+  z-index: 10;
+}
+
+.nav-button {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 9px 7px;
+}
+
+.nav-button.active {
+  color: var(--accent);
+  font-weight: bold;
+}
+
+.history-card, .progress-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+
+.history-card p, .progress-card p {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 0;
+}
+
+.empty-state {
+  color: var(--muted);
+  text-align: center;
+  padding: 35px 15px;
+  font-size: 13px;
+}
+
+#settings-section p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (min-width: 600px) {
+  main {
+    padding-top: 28px;
+  }
+
+  .app-header {
+    padding-left: max(18px, calc((100% - 664px) / 2));
+    padding-right: max(18px, calc((100% - 664px) / 2));
+  }
+}
