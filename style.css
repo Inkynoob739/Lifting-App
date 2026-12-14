@@ -407,9 +407,14 @@ main {
 .history-notes {
   background: var(--surface-light);
   border-radius: 7px;
-  padding: 9px;
+  padding: 10px;
   margin-top: 8px;
-  line-height: 1.5;
+  margin-bottom: 14px;
+  line-height: 1.6;
+}
+
+.history-notes + p {
+  margin-top: 4px;
 }
 
 
