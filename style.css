@@ -19,7 +19,7 @@ body {
   background: var(--background);
   color: var(--text);
   font-family: Arial, Helvetica, sans-serif;
-  padding-bottom: 85px;
+  padding-bottom: 105px;
 }
 
 button, input {
@@ -209,41 +209,82 @@ main {
   font-size: 14px;
 }
 
+/* Bottom navigation */
 .bottom-nav {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
+
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+
   background: #111722;
   border-top: 1px solid var(--border);
-  padding: 0 4px env(safe-area-inset-bottom);
+
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
   z-index: 10;
 }
 
 .nav-button {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 5px;
+
   width: 100%;
-  min-height: 58px;
+  min-width: 0;
+  min-height: 68px;
+
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
+  border-radius: 12px;
+
   color: var(--muted);
-  font-size: 12px;
-  padding: 12px 4px;
+  font-size: 11px;
+  font-weight: 600;
+
+  padding: 7px 2px;
   cursor: pointer;
+
   -webkit-tap-highlight-color: transparent;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+/* Navigation icons */
+.nav-button::before {
+  font-size: 21px;
+  line-height: 1;
+  font-weight: normal;
+}
+
+.nav-button[data-page="workout"]::before {
+  content: "⚒";
+}
+
+.nav-button[data-page="history"]::before {
+  content: "◷";
+}
+
+.nav-button[data-page="progress"]::before {
+  content: "↗";
+}
+
+.nav-button[data-page="settings"]::before {
+  content: "⚙";
 }
 
 .nav-button.active {
   color: var(--accent);
-  font-weight: bold;
+  background: #1b2d43;
+  border-color: #294563;
 }
 
 .nav-button:active {
   background: var(--surface-light);
+  transform: scale(0.97);
 }
 
 .history-card, .progress-card {
@@ -507,6 +548,38 @@ main {
   border: none;
   color: #1b080b;
 }
+
+/* Save notification */
+.app-toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translate(-50%, -15px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2000;
+
+  background: #173323;
+  border: 1px solid #285c3d;
+  color: var(--green);
+
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: bold;
+
+  white-space: nowrap;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.app-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+
 
 
 
