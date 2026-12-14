@@ -1,6 +1,7 @@
 const STORAGE_KEY = "liftingAppWorkouts";
 const DRAFT_KEY = "liftingAppDraft";
 
+// Main JS file for website
 
 const workoutSchedule = {
   1: {
