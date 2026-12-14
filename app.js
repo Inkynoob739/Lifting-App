@@ -136,10 +136,17 @@ function saveDraft() {
     });
   });
 
+    const difficultySlider = document.getElementById("workout-difficulty");
+  const notesInput = document.getElementById("workout-notes");
+
   const draft = {
     dateKey: getLocalDateKey(),
     name: currentWorkout.name,
-    exercises
+    exercises,
+    difficulty: difficultySlider?.dataset.rated === "true"
+      ? Number(difficultySlider.value)
+      : null,
+    notes: notesInput?.value || ""
   };
 
   localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
@@ -238,6 +245,8 @@ function loadWorkout() {
 
     addExerciseCard(exercise, exerciseList, savedExercise);
   });
+
+  addWorkoutFeedback(exerciseList, canRestore ? draft : null);
 
   const finishButton = document.createElement("button");
   finishButton.className = "primary-button finish-workout";
@@ -364,6 +373,85 @@ function updateSetNumbers(container) {
   });
 }
 
+// Workout difficulty and notes
+function addWorkoutFeedback(container, draft = null) {
+  const section = document.createElement("div");
+  section.className = "workout-feedback";
+
+  section.innerHTML = `
+    <h3>Workout Feedback</h3>
+
+    <div class="difficulty-container">
+      <div class="difficulty-heading">
+        <label for="workout-difficulty">Difficulty</label>
+        <span id="difficulty-value">Not rated</span>
+      </div>
+
+      <input
+        type="range"
+        id="workout-difficulty"
+        min="1"
+        max="10"
+        step="1"
+        value="5"
+      >
+
+      <div class="difficulty-labels">
+        <span>Very Easy</span>
+        <span>Moderate</span>
+        <span>Very Hard</span>
+      </div>
+    </div>
+
+    <div class="notes-container">
+      <label for="workout-notes">Workout Notes</label>
+      <textarea
+        id="workout-notes"
+        placeholder="How did the workout go? Anything worth remembering?"
+        rows="3"
+      ></textarea>
+    </div>
+  `;
+
+  container.appendChild(section);
+
+  const slider = section.querySelector("#workout-difficulty");
+  const valueDisplay = section.querySelector("#difficulty-value");
+  const notesInput = section.querySelector("#workout-notes");
+
+  function updateDifficultyDisplay() {
+    const value = Number(slider.value);
+
+    let label = "Moderate";
+
+    if (value <= 3) label = "Very Easy";
+    else if (value <= 4) label = "Easy";
+    else if (value <= 6) label = "Moderate";
+    else if (value <= 8) label = "Hard";
+    else label = "Very Hard";
+
+    valueDisplay.textContent = `${value}/10 · ${label}`;
+  }
+
+  if (draft?.difficulty != null) {
+    slider.value = draft.difficulty;
+    slider.dataset.rated = "true";
+    updateDifficultyDisplay();
+  } else {
+    slider.dataset.rated = "false";
+  }
+
+  notesInput.value = draft?.notes || "";
+
+  slider.addEventListener("input", () => {
+    slider.dataset.rated = "true";
+    updateDifficultyDisplay();
+    saveDraft();
+  });
+
+  notesInput.addEventListener("input", saveDraft);
+}
+
 // Save workout
 function finishWorkout() {
   
@@ -399,10 +487,21 @@ function finishWorkout() {
 
   const workouts = getSavedWorkouts();
 
+  const difficultySlider = document.getElementById("workout-difficulty");
+  const notesInput = document.getElementById("workout-notes");
+
+  const difficulty = difficultySlider?.dataset.rated === "true"
+    ? Number(difficultySlider.value)
+    : null;
+
+  const notes = notesInput?.value.trim() || "";
+
   workouts.push({
     ...currentWorkout,
     completedAt: new Date().toISOString(),
-    exercises
+    exercises,
+    difficulty,
+    notes
   });
 
   saveWorkouts(workouts);
@@ -451,7 +550,21 @@ function renderHistory() {
     details.textContent =
       `${date.toLocaleDateString()} · ${exerciseCount} exercises · ${setCount} sets`;
 
-    card.append(title, details);
+        card.append(title, details);
+
+    if (workout.difficulty != null) {
+      const difficulty = document.createElement("p");
+      difficulty.className = "history-feedback";
+      difficulty.textContent = `Difficulty: ${workout.difficulty}/10`;
+      card.appendChild(difficulty);
+    }
+
+    if (workout.notes) {
+      const notes = document.createElement("p");
+      notes.className = "history-notes";
+      notes.textContent = `Notes: ${workout.notes}`;
+      card.appendChild(notes);
+    }
 
     workout.exercises.forEach(exercise => {
       const detail = document.createElement("p");
