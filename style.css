@@ -418,3 +418,95 @@ main {
 }
 
 
+/* History card header */
+.history-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.history-card-header h3 {
+  margin-bottom: 8px;
+}
+
+.delete-workout-button {
+  background: transparent;
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.delete-workout-button:active {
+  background: #3b2028;
+}
+
+/* Delete confirmation modal */
+.delete-dialog-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.75);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.delete-dialog-overlay.active {
+  display: flex;
+}
+
+.delete-dialog {
+  width: 100%;
+  max-width: 360px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.4);
+}
+
+.delete-dialog h3 {
+  font-size: 17px;
+  margin-bottom: 12px;
+}
+
+.delete-dialog-message {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+.delete-dialog-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.delete-dialog-actions button {
+  flex: 1;
+  padding: 11px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.cancel-delete {
+  background: var(--surface-light);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.confirm-delete {
+  background: var(--danger);
+  border: none;
+  color: #1b080b;
+}
+
+
+
