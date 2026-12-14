@@ -1,1 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+  <meta name="theme-color" content="#111827">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <title>Lifting App</title>
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">YOUR TRAINING</p>
+      <h1>Lifting App</h1>
+    </div>
+    <button id="settings-button" aria-label="Settings">⚙</button>
+  </header>
+
+  <main>
+    <section id="workout-section" class="page active">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">TODAY</p>
+          <h2 id="day-title">Loading workout...</h2>
+        </div>
+        <span id="workout-status" class="status">Ready</span>
+      </div>
+
+      <div id="exercise-list"></div>
+    </section>
+
+    <section id="history-section" class="page">
+      <h2>Workout History</h2>
+      <div id="history-list"></div>
+    </section>
+
+    <section id="progress-section" class="page">
+      <h2>Your Progress</h2>
+      <div id="progress-content"></div>
+    </section>
+
+    <section id="settings-section" class="page">
+      <h2>Settings</h2>
+      <p>Data backup and app preferences will go here.</p>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-button active" data-page="workout">Workout</button>
+    <button class="nav-button" data-page="history">History</button>
+    <button class="nav-button" data-page="progress">Progress</button>
+    <button class="nav-button" data-page="settings">Settings</button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
