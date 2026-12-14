@@ -1,1 +1,377 @@
 
+const workoutSchedule = {
+  1: {
+    name: "Upper A",
+    exercises: [
+      "Machine Chest Press",
+      "Lat Pulldown",
+      "Seated Cable Row",
+      "Lateral Raise",
+      "Biceps Curl",
+      "Rope Triceps Pushdown"
+    ]
+  },
+  2: {
+    name: "Lower A",
+    exercises: [
+      "Hack Squat",
+      "Dumbbell Romanian Deadlift",
+      "Leg Press",
+      "Calf Raise"
+    ]
+  },
+  3: {
+    name: "Push",
+    exercises: [
+      "Machine Chest Press",
+      "Shoulder Press",
+      "Lateral Raise",
+      "Triceps Pushdown"
+    ]
+  },
+  4: {
+    name: "Pull",
+    exercises: [
+      "Lat Pulldown",
+      "Chest-Supported Dumbbell Row",
+      "Reverse Fly",
+      "Face Pull",
+      "Dumbbell Hammer Curl"
+    ]
+  },
+  5: {
+    name: "Lower B",
+    exercises: [
+      "Leg Press",
+      "Dumbbell Romanian Deadlift",
+      "Leg Extension",
+      "Calf Raise",
+      "Cable Crunch",
+      "Plank"
+    ]
+  },
+  6: {
+    name: "Recovery Day",
+    exercises: []
+  },
+  0: {
+    name: "Rest Day",
+    exercises: []
+  }
+};
+
+const STORAGE_KEY = "liftingAppWorkouts";
+
+let currentWorkout = null;
+
+function getSavedWorkouts() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function saveWorkouts(workouts) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(workouts));
+}
+
+// Navigation
+document.querySelectorAll(".nav-button").forEach(button => {
+  button.addEventListener("click", () => {
+    showPage(button.dataset.page);
+  });
+});
+
+document.getElementById("settings-button").addEventListener("click", () => {
+  showPage("settings");
+});
+
+function showPage(pageName) {
+  document.querySelectorAll(".page").forEach(page => {
+    page.classList.remove("active");
+  });
+
+  document.querySelectorAll(".nav-button").forEach(button => {
+    button.classList.remove("active");
+  });
+
+  document.getElementById(`${pageName}-section`).classList.add("active");
+
+  const activeButton = document.querySelector(
+    `.nav-button[data-page="${pageName}"]`
+  );
+
+  if (activeButton) activeButton.classList.add("active");
+
+  if (pageName === "history") renderHistory();
+  if (pageName === "progress") renderProgress();
+}
+
+// Create today's workout
+function loadWorkout() {
+  const today = new Date();
+  const day = today.getDay();
+  const scheduledWorkout = workoutSchedule[day];
+
+  document.getElementById("day-title").textContent =
+    scheduledWorkout.name;
+
+  const exerciseList = document.getElementById("exercise-list");
+  exerciseList.innerHTML = "";
+
+  if (scheduledWorkout.exercises.length === 0) {
+    exerciseList.innerHTML = `
+      <div class="empty-state">
+        No scheduled lifting session today.<br>
+        Take the opportunity to recover.
+      </div>
+    `;
+    return;
+  }
+
+  currentWorkout = {
+    date: today.toISOString(),
+    name: scheduledWorkout.name,
+    exercises: []
+  };
+
+  scheduledWorkout.exercises.forEach(exercise => {
+    addExerciseCard(exercise, exerciseList);
+  });
+
+  const finishButton = document.createElement("button");
+  finishButton.className = "primary-button finish-workout";
+  finishButton.textContent = "Finish Workout";
+  finishButton.addEventListener("click", finishWorkout);
+
+  exerciseList.appendChild(finishButton);
+}
+
+// Create an exercise card
+function addExerciseCard(exerciseName, container) {
+  const card = document.createElement("div");
+  card.className = "exercise-card";
+  card.dataset.exercise = exerciseName;
+
+  card.innerHTML = `
+    <div class="exercise-top">
+      <h3>${exerciseName}</h3>
+      <span>Weight / Reps</span>
+    </div>
+
+    <div class="set-header">
+      <span>Set</span>
+      <span>Weight (lb)</span>
+      <span>Reps</span>
+      <span></span>
+    </div>
+
+    <div class="sets-container"></div>
+
+    <button class="add-set">+ Add Set</button>
+  `;
+
+  const setsContainer = card.querySelector(".sets-container");
+
+  // Start with three empty sets
+  for (let i = 0; i < 3; i++) {
+    addSetRow(setsContainer);
+  }
+
+  card.querySelector(".add-set").addEventListener("click", () => {
+    addSetRow(setsContainer);
+  });
+
+  container.appendChild(card);
+}
+
+// Add a set row
+function addSetRow(container, weight = "", reps = "") {
+  const row = document.createElement("div");
+  row.className = "set-row";
+
+  row.innerHTML = `
+    <span class="set-number"></span>
+    <input type="number" min="0" step="0.5"
+      placeholder="0" aria-label="Weight in pounds">
+    <input type="number" min="0" step="1"
+      placeholder="0" aria-label="Repetitions">
+    <button class="remove-set" aria-label="Remove set">×</button>
+  `;
+
+  const inputs = row.querySelectorAll("input");
+  inputs[0].value = weight;
+  inputs[1].value = reps;
+
+  row.querySelector(".remove-set").addEventListener("click", () => {
+    row.remove();
+    updateSetNumbers(container);
+  });
+
+  container.appendChild(row);
+  updateSetNumbers(container);
+}
+
+// Keep set numbering in order
+function updateSetNumbers(container) {
+  container.querySelectorAll(".set-row").forEach((row, index) => {
+    row.querySelector(".set-number").textContent = index + 1;
+  });
+}
+
+// Save workout
+function finishWorkout() {
+  if (!currentWorkout) return;
+
+  const exerciseCards = document.querySelectorAll(".exercise-card");
+
+  const exercises = [];
+
+  exerciseCards.forEach(card => {
+    const name = card.dataset.exercise;
+    const sets = [];
+
+    card.querySelectorAll(".set-row").forEach(row => {
+      const inputs = row.querySelectorAll("input");
+      const weight = Number(inputs[0].value);
+      const reps = Number(inputs[1].value);
+
+      if (inputs[0].value !== "" && inputs[1].value !== "") {
+        sets.push({ weight, reps });
+      }
+    });
+
+    if (sets.length > 0) {
+      exercises.push({ name, sets });
+    }
+  });
+
+  if (exercises.length === 0) {
+    alert("Enter at least one completed set before saving.");
+    return;
+  }
+
+  const workouts = getSavedWorkouts();
+
+  workouts.push({
+    ...currentWorkout,
+    completedAt: new Date().toISOString(),
+    exercises
+  });
+
+  saveWorkouts(workouts);
+
+  currentWorkout = null;
+
+  document.getElementById("workout-status").textContent = "Saved";
+
+  alert("Workout saved successfully!");
+
+  renderHistory();
+}
+
+// Workout history
+function renderHistory() {
+  const container = document.getElementById("history-list");
+  const workouts = getSavedWorkouts().slice().reverse();
+
+  container.innerHTML = "";
+
+  if (workouts.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        Your completed workouts will appear here.
+      </div>
+    `;
+    return;
+  }
+
+  workouts.forEach(workout => {
+    const date = new Date(workout.completedAt || workout.date);
+    const exerciseCount = workout.exercises.length;
+    const setCount = workout.exercises.reduce(
+      (total, exercise) => total + exercise.sets.length, 0
+    );
+
+    const card = document.createElement("div");
+    card.className = "history-card";
+
+    const title = document.createElement("h3");
+    title.textContent = workout.name;
+
+    const details = document.createElement("p");
+    details.textContent =
+      `${date.toLocaleDateString()} · ${exerciseCount} exercises · ${setCount} sets`;
+
+    card.append(title, details);
+
+    workout.exercises.forEach(exercise => {
+      const detail = document.createElement("p");
+      detail.textContent =
+        `${exercise.name}: ` +
+        exercise.sets.map(set => `${set.weight} lb × ${set.reps}`).join(", ");
+      card.appendChild(detail);
+    });
+
+    container.appendChild(card);
+  });
+}
+
+// Progress tracking
+function renderProgress() {
+  const container = document.getElementById("progress-content");
+  const workouts = getSavedWorkouts();
+
+  container.innerHTML = "";
+
+  const bestLifts = {};
+
+  workouts.forEach(workout => {
+    workout.exercises.forEach(exercise => {
+      exercise.sets.forEach(set => {
+        if (
+          bestLifts[exercise.name] === undefined ||
+          set.weight > bestLifts[exercise.name]
+        ) {
+          bestLifts[exercise.name] = set.weight;
+        }
+      });
+    });
+  });
+
+  if (Object.keys(bestLifts).length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        Complete a workout to start tracking your progress.
+      </div>
+    `;
+    return;
+  }
+
+  Object.entries(bestLifts).forEach(([name, weight]) => {
+    const card = document.createElement("div");
+    card.className = "progress-card";
+
+    const title = document.createElement("h3");
+    title.textContent = name;
+
+    const result = document.createElement("p");
+    result.textContent = `Highest recorded weight: ${weight} lb`;
+
+    card.append(title, result);
+    container.appendChild(card);
+  });
+}
+
+// Initialize the app
+loadWorkout();
+renderHistory();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(error => console.error("Service worker registration failed:", error));
+  });
+}
+
