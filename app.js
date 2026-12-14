@@ -73,6 +73,32 @@ function getSavedWorkouts() {
   }
 }
 
+function getPreviousExerciseSession(exerciseName) {
+  const workouts = getSavedWorkouts();
+
+  // Newest completed workouts first
+  workouts.sort((a, b) => {
+    const dateA = new Date(a.completedAt || a.date);
+    const dateB = new Date(b.completedAt || b.date);
+    return dateB - dateA;
+  });
+
+  for (const workout of workouts) {
+    const exercise = workout.exercises.find(
+      item => item.name === exerciseName
+    );
+
+    if (exercise && exercise.sets.length > 0) {
+      return {
+        date: workout.completedAt || workout.date,
+        sets: exercise.sets
+      };
+    }
+  }
+
+  return null;
+}
+
 function saveWorkouts(workouts) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(workouts));
 }
@@ -224,6 +250,7 @@ function loadWorkout() {
 
 // Create an exercise card
 
+
 function addExerciseCard(exerciseName, container, savedExercise = null) {
   const card = document.createElement("div");
   card.className = "exercise-card";
@@ -234,6 +261,8 @@ function addExerciseCard(exerciseName, container, savedExercise = null) {
       <h3>${exerciseName}</h3>
       <span>Weight / Reps</span>
     </div>
+
+    <div class="previous-session"></div>
 
     <div class="set-header">
       <span>Set</span>
@@ -246,6 +275,31 @@ function addExerciseCard(exerciseName, container, savedExercise = null) {
 
     <button class="add-set">+ Add Set</button>
   `;
+
+  // Display the previous completed session
+  const previous = getPreviousExerciseSession(exerciseName);
+  const previousContainer = card.querySelector(".previous-session");
+
+  if (previous) {
+    const date = new Date(previous.date);
+    const formattedDate = date.toLocaleDateString();
+
+    const heading = document.createElement("div");
+    heading.className = "previous-heading";
+    heading.textContent = `LAST SESSION · ${formattedDate}`;
+
+    const results = document.createElement("div");
+    results.className = "previous-results";
+
+    results.textContent = previous.sets
+      .map(set => `${set.weight} lb × ${set.reps}`)
+      .join("  ·  ");
+
+    previousContainer.append(heading, results);
+  } else {
+    previousContainer.textContent = "No previous session";
+    previousContainer.classList.add("no-previous");
+  }
 
   const setsContainer = card.querySelector(".sets-container");
 
@@ -266,6 +320,7 @@ function addExerciseCard(exerciseName, container, savedExercise = null) {
 
   container.appendChild(card);
 }
+
 
 
 // Add a set row
