@@ -63,8 +63,6 @@ const workoutSchedule = {
   }
 };
 
-const STORAGE_KEY = "liftingAppWorkouts";
-
 let currentWorkout = null;
 
 function getSavedWorkouts() {
