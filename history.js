@@ -601,7 +601,11 @@ if (personalRecords.length > 0) {
   header.appendChild(title);
 }
 
-header.append(editButton, deleteButton);
+const actions = document.createElement("div");
+actions.className = "history-card-actions";
+
+actions.append(editButton, deleteButton);
+header.appendChild(actions);
 card.append(header, details);
 
 // Display the records achieved in this workout
