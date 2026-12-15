@@ -1,9 +1,11 @@
+
 // Progress js file
 
 import { getSavedWorkouts } from "./storage.js";
 
 export function renderProgress() {
   const container = document.getElementById("progress-content");
+
   const workouts = getSavedWorkouts().slice().sort((a, b) => {
     return new Date(a.completedAt || a.date) -
       new Date(b.completedAt || b.date);
@@ -21,10 +23,16 @@ export function renderProgress() {
   }
 
   const exerciseData = {};
+  const workoutVolumes = [];
+  const weeklyVolumes = {};
 
   let totalSets = 0;
+  let totalVolume = 0;
 
   workouts.forEach(workout => {
+    const workoutDate = workout.completedAt || workout.date;
+    let workoutVolume = 0;
+
     if (!Array.isArray(workout.exercises)) return;
 
     workout.exercises.forEach(exercise => {
@@ -48,6 +56,16 @@ export function renderProgress() {
       if (validSets.length === 0) return;
 
       totalSets += validSets.length;
+
+      // Calculate volume for this exercise
+      validSets.forEach(set => {
+        const weight = Number(set.weight);
+        const reps = Number(set.reps);
+
+        if (weight > 0 && reps > 0) {
+          workoutVolume += weight * reps;
+        }
+      });
 
       const sessionBest = validSets.reduce((best, set) => {
         const current = {
@@ -86,7 +104,7 @@ export function renderProgress() {
       const data = exerciseData[exercise.name];
 
       data.sessions.push({
-        date: workout.completedAt || workout.date,
+        date: workoutDate,
         bestSet: sessionBest
       });
 
@@ -112,6 +130,24 @@ export function renderProgress() {
         data.bestReps = sessionMostReps;
       }
     });
+
+    // Store the total volume for this workout
+    totalVolume += workoutVolume;
+
+    workoutVolumes.push({
+      date: workoutDate,
+      name: workout.name || "Workout",
+      volume: workoutVolume
+    });
+
+    // Add volume to the corresponding calendar week
+    const weekStart = getWeekStart(workoutDate);
+
+    if (!weeklyVolumes[weekStart]) {
+      weeklyVolumes[weekStart] = 0;
+    }
+
+    weeklyVolumes[weekStart] += workoutVolume;
   });
 
   const exerciseNames = Object.keys(exerciseData);
@@ -132,7 +168,8 @@ export function renderProgress() {
   const summaryItems = [
     { label: "Workouts", value: workouts.length },
     { label: "Total Sets", value: totalSets },
-    { label: "Exercises", value: exerciseNames.length }
+    { label: "Exercises", value: exerciseNames.length },
+    { label: "Total Volume", value: formatVolume(totalVolume) }
   ];
 
   summaryItems.forEach(item => {
@@ -151,12 +188,76 @@ export function renderProgress() {
 
   container.appendChild(summary);
 
+  // Training volume section
+  const volumeHeading = document.createElement("h2");
+  volumeHeading.className = "progress-section-heading";
+  volumeHeading.textContent = "Training Volume";
+  container.appendChild(volumeHeading);
+
+  // Weekly volume chart
+  const weeklyCard = document.createElement("div");
+  weeklyCard.className = "progress-card";
+
+  const weeklyHeading = document.createElement("h3");
+  weeklyHeading.textContent = "Weekly Volume";
+  weeklyCard.appendChild(weeklyHeading);
+
+  const weeklyDescription = document.createElement("p");
+  weeklyDescription.className = "progress-volume-description";
+  weeklyDescription.textContent =
+    "Total weight × reps across each training week.";
+  weeklyCard.appendChild(weeklyDescription);
+
+  const weeklyEntries = Object.entries(weeklyVolumes)
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .slice(-8)
+    .map(([date, volume]) => ({ date, volume }));
+
+  weeklyCard.appendChild(createVolumeChart(weeklyEntries));
+  container.appendChild(weeklyCard);
+
+  // Recent workout volume
+  const workoutCard = document.createElement("div");
+  workoutCard.className = "progress-card";
+
+  const workoutHeading = document.createElement("h3");
+  workoutHeading.textContent = "Volume by Workout";
+  workoutCard.appendChild(workoutHeading);
+
+  const workoutList = document.createElement("div");
+  workoutList.className = "progress-history";
+
+  workoutVolumes.slice().reverse().slice(0, 5).forEach(workout => {
+    const row = document.createElement("div");
+    row.className = "progress-history-row";
+
+    const details = document.createElement("div");
+    details.className = "progress-volume-details";
+
+    const name = document.createElement("strong");
+    name.textContent = workout.name;
+
+    const date = document.createElement("span");
+    date.textContent = new Date(workout.date).toLocaleDateString();
+
+    details.append(name, date);
+
+    const volume = document.createElement("strong");
+    volume.textContent = formatVolume(workout.volume);
+
+    row.append(details, volume);
+    workoutList.appendChild(row);
+  });
+
+  workoutCard.appendChild(workoutList);
+  container.appendChild(workoutCard);
+
+  // Exercise records
   const heading = document.createElement("h2");
   heading.className = "progress-section-heading";
   heading.textContent = "Exercise Records";
   container.appendChild(heading);
 
-  // Individual exercise records
   exerciseNames.sort().forEach(name => {
     const data = exerciseData[name];
 
@@ -170,7 +271,6 @@ export function renderProgress() {
     const records = document.createElement("div");
     records.className = "progress-records";
 
-    // Heaviest set
     records.appendChild(
       createRecord(
         "Heaviest Set",
@@ -178,7 +278,6 @@ export function renderProgress() {
       )
     );
 
-    // Highest reps
     records.appendChild(
       createRecord(
         "Most Reps",
@@ -189,7 +288,6 @@ export function renderProgress() {
 
     card.appendChild(records);
 
-    // Weight history chart
     const chartHeading = document.createElement("h4");
     chartHeading.className = "progress-chart-heading";
     chartHeading.textContent = "Weight History";
@@ -197,7 +295,6 @@ export function renderProgress() {
 
     card.appendChild(createWeightChart(data.sessions));
 
-    // Recent recorded sessions
     const recentHeading = document.createElement("h4");
     recentHeading.className = "progress-chart-heading";
     recentHeading.textContent = "Recent Sessions";
@@ -226,6 +323,30 @@ export function renderProgress() {
   });
 }
 
+// Get the Monday date for the week containing a given date
+function getWeekStart(dateString) {
+  const date = new Date(dateString);
+
+  // Normalize to local midnight
+  date.setHours(0, 0, 0, 0);
+
+  const day = date.getDay();
+  const difference = day === 0 ? -6 : 1 - day;
+
+  date.setDate(date.getDate() + difference);
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const dayOfMonth = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${dayOfMonth}`;
+}
+
+// Format volume numbers
+function formatVolume(volume) {
+  return `${Math.round(volume).toLocaleString()} lb`;
+}
+
 // Create an individual record display
 function createRecord(labelText, valueText, detailText = "") {
   const record = document.createElement("div");
@@ -246,6 +367,78 @@ function createRecord(labelText, valueText, detailText = "") {
   }
 
   return record;
+}
+
+// Create a weekly training volume bar chart
+function createVolumeChart(weeks) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "progress-chart progress-volume-chart";
+
+  if (weeks.length === 0) {
+    wrapper.textContent = "No training volume recorded yet.";
+    return wrapper;
+  }
+
+  const width = 320;
+  const height = 150;
+  const paddingX = 12;
+  const paddingTop = 12;
+  const paddingBottom = 30;
+
+  const maximum = Math.max(...weeks.map(week => week.volume), 1);
+  const chartHeight = height - paddingTop - paddingBottom;
+  const chartWidth = width - paddingX * 2;
+  const slotWidth = chartWidth / weeks.length;
+  const barWidth = Math.min(28, slotWidth * 0.65);
+
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Weekly training volume chart");
+
+  weeks.forEach((week, index) => {
+    const barHeight = week.volume > 0
+      ? Math.max(2, (week.volume / maximum) * chartHeight)
+      : 0;
+
+    const x = paddingX + index * slotWidth +
+      (slotWidth - barWidth) / 2;
+
+    const y = height - paddingBottom - barHeight;
+
+    const rect = document.createElementNS(svgNS, "rect");
+    rect.setAttribute("x", x);
+    rect.setAttribute("y", y);
+    rect.setAttribute("width", barWidth);
+    rect.setAttribute("height", barHeight);
+    rect.setAttribute("rx", "4");
+    rect.setAttribute("class", "progress-volume-bar");
+
+    const title = document.createElementNS(svgNS, "title");
+    title.textContent =
+      `${formatVolume(week.volume)} for week of ${week.date}`;
+
+    rect.appendChild(title);
+    svg.appendChild(rect);
+
+    const label = document.createElementNS(svgNS, "text");
+    label.setAttribute("x", x + barWidth / 2);
+    label.setAttribute("y", height - 9);
+    label.setAttribute("text-anchor", "middle");
+    label.setAttribute("class", "progress-volume-label");
+    label.textContent = new Date(`${week.date}T12:00:00`)
+      .toLocaleDateString(undefined, {
+        month: "numeric",
+        day: "numeric"
+      });
+
+    svg.appendChild(label);
+  });
+
+  wrapper.appendChild(svg);
+  return wrapper;
 }
 
 // Create a simple SVG weight history chart
