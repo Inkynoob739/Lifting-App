@@ -44,6 +44,20 @@ document.addEventListener("workouts-updated", () => {
 });
 
 // Initialize the app
+const splashScreen = document.getElementById("splash-screen");
+
+if (splashScreen) {
+  if (document.documentElement.classList.contains("skip-splash")) {
+    splashScreen.remove();
+  } else {
+    splashScreen.addEventListener("animationend", event => {
+      if (event.target === splashScreen && event.animationName === "splash-exit") {
+        splashScreen.remove();
+      }
+    });
+  }
+}
+
 addDataManagement();
 loadWorkout();
 renderHistory();
