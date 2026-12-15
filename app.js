@@ -566,7 +566,7 @@ function finishWorkout() {
   const notes = notesInput?.value.trim() || "";
 
   workouts.push({
-    id: createWorkoutID(),
+    id: createWorkoutId(),
     ...currentWorkout,
     completedAt: new Date().toISOString(),
     exercises,
@@ -968,6 +968,7 @@ async function handleBackupImport(event) {
 
 
 // Custom in-app import confirmation
+
 function showImportConfirmation(backup) {
   let dialog = document.getElementById("import-dialog");
 
@@ -977,89 +978,105 @@ function showImportConfirmation(backup) {
     dialog.className = "delete-dialog-overlay";
 
     dialog.innerHTML = `
-  <div class="delete-dialog" role="dialog"
-       aria-modal="true" aria-labelledby="import-dialog-title">
-    <h3 id="import-dialog-title">Restore Backup</h3>
-    <p class="import-dialog-message"></p>
+      <div class="delete-dialog" role="dialog"
+           aria-modal="true" aria-labelledby="import-dialog-title">
+        <h3 id="import-dialog-title">Restore Backup</h3>
+        <p class="import-dialog-message"></p>
 
-    <div class="import-dialog-actions">
-      <button class="cancel-import">Cancel</button>
-      <button class="merge-import">Merge Histories</button>
-      <button class="replace-import">Replace Everything</button>
-    </div>
-  </div>
-`;
+        <div class="import-dialog-actions">
+          <button class="cancel-import">Cancel</button>
+          <button class="merge-import">Merge Histories</button>
+          <button class="replace-import">Replace Everything</button>
+        </div>
+      </div>
+    `;
 
     document.body.appendChild(dialog);
 
+    // Cancel import
     dialog.querySelector(".cancel-import")
       .addEventListener("click", () => {
         dialog.classList.remove("active");
         dialog.backup = null;
       });
 
+    // Restore or merge backup
     function restoreBackup(mode) {
-  if (!dialog.backup) return;
+      if (!dialog.backup) return;
 
-  const backupToRestore = dialog.backup;
-  dialog.backup = null;
-  dialog.classList.remove("active");
+      const backupToRestore = dialog.backup;
+      dialog.backup = null;
+      dialog.classList.remove("active");
 
-  try {
-    const currentWorkouts = getSavedWorkouts();
+      try {
+        const currentWorkouts = getSavedWorkouts();
 
-    const importedWorkouts = backupToRestore.workouts.map(workout => ({
-      ...workout,
-      id: workout.id || createWorkoutId()
-    }));
+        const importedWorkouts = backupToRestore.workouts.map(workout => ({
+          ...workout,
+          id: workout.id || createWorkoutId()
+        }));
 
-    let workouts;
+        let workouts;
 
-    if (mode === "merge") {
-      const existingIds = new Set(
-        currentWorkouts.map(workout => workout.id)
-      );
+        if (mode === "merge") {
+          const existingIds = new Set(
+            currentWorkouts.map(workout => workout.id)
+          );
 
-      const existingSignatures = new Set(
-        currentWorkouts.map(getWorkoutLegacySignature)
-      );
+          const existingSignatures = new Set(
+            currentWorkouts.map(getWorkoutLegacySignature)
+          );
 
-      const additions = [];
+          const additions = [];
 
-      backupToRestore.workouts.forEach((original, index) => {
-        const imported = importedWorkouts[index];
+          backupToRestore.workouts.forEach((original, index) => {
+            const imported = importedWorkouts[index];
 
-        if (original.id) {
-          // Modern backup: compare unique IDs
-          if (!existingIds.has(imported.id)) {
-            additions.push(imported);
-            existingIds.add(imported.id);
-          }
+            if (original.id) {
+              if (!existingIds.has(imported.id)) {
+                additions.push(imported);
+                existingIds.add(imported.id);
+              }
+            } else {
+              const signature = getWorkoutLegacySignature(imported);
+
+              if (!existingSignatures.has(signature)) {
+                additions.push(imported);
+                existingSignatures.add(signature);
+              }
+            }
+          });
+
+          workouts = [...currentWorkouts, ...additions];
+
         } else {
-          // Older backup: compare workout details
-          const signature = getWorkoutLegacySignature(imported);
-
-          if (!existingSignatures.has(signature)) {
-            additions.push(imported);
-            existingSignatures.add(signature);
-          }
+          workouts = importedWorkouts;
         }
-      });
 
-      workouts = [...currentWorkouts, ...additions];
+        saveWorkouts(workouts);
+        renderHistory();
+        renderProgress();
 
-    } else {
-      // Replace everything
-      workouts = importedWorkouts;
+        showToast(
+          mode === "merge"
+            ? `Merged ${workouts.length - currentWorkouts.length} new workouts`
+            : "Backup restored successfully"
+        );
+
+      } catch (error) {
+        console.error("Restore failed:", error);
+        showToast("Could not save restored data");
+      }
     }
 
-    
-dialog.querySelector(".merge-import")
-  .addEventListener("click", () => restoreBackup("merge"));
+    // Connect buttons
+    dialog.querySelector(".merge-import")
+      .addEventListener("click", () => restoreBackup("merge"));
 
-dialog.querySelector(".replace-import")
-  .addEventListener("click", () => restoreBackup("replace"));
+    dialog.querySelector(".replace-import")
+      .addEventListener("click", () => restoreBackup("replace"));
 
+    // Close when clicking outside
     dialog.addEventListener("click", event => {
       if (event.target === dialog) {
         dialog.classList.remove("active");
@@ -1074,11 +1091,12 @@ dialog.querySelector(".replace-import")
   const backupCount = backup.workouts.length;
 
   dialog.querySelector(".import-dialog-message").textContent =
-  `Your backup contains ${backupCount} workouts, and you currently have ${currentCount} saved workouts. Choose whether to combine both histories or replace your current history.`;
+    `Your backup contains ${backupCount} workouts, and you currently have ${currentCount} saved workouts. Choose whether to combine both histories or replace your current history.`;
 
   dialog.classList.add("active");
   dialog.querySelector(".cancel-import").focus();
 }
+
 
 
 // Initialize the data management section
