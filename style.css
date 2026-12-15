@@ -790,3 +790,49 @@ main {
   text-align: right;
 }
 
+
+/* Training volume */
+
+.progress-summary {
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+}
+
+.progress-volume-description {
+  font-size: 0.8rem;
+  opacity: 0.7;
+  margin: -4px 0 14px;
+}
+
+.progress-volume-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.progress-volume-details strong {
+  font-size: 0.9rem;
+}
+
+.progress-volume-details span {
+  font-size: 0.75rem;
+  opacity: 0.65;
+}
+
+.progress-volume-chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.progress-volume-bar {
+  fill: var(--accent-color, #8b9cff);
+  opacity: 0.85;
+}
+
+.progress-volume-label {
+  fill: currentColor;
+  font-size: 10px;
+  opacity: 0.7;
+}
+
