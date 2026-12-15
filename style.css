@@ -886,9 +886,9 @@ main {
 /* Workout editing */
 
 .edit-workout-button {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-color, #fff);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(52, 120, 229, 0.15);
+  color: #5b9aff;
+  border: 1px solid rgba(52, 120, 229, 0.35);
   border-radius: 8px;
   padding: 7px 12px;
   font-size: 0.85rem;
