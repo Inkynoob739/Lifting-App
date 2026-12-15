@@ -66,9 +66,49 @@ const workoutSchedule = {
 
 let currentWorkout = null;
 
+function createWorkoutId() {
+  if (typeof crypto !== "undefined" &&
+      typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+
+  return `workout-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function getWorkoutLegacySignature(workout) {
+  return JSON.stringify({
+    date: workout.date,
+    completedAt: workout.completedAt || null,
+    name: workout.name,
+    exercises: workout.exercises,
+    difficulty: workout.difficulty ?? null,
+    notes: workout.notes || ""
+  });
+}
+
 function getSavedWorkouts() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    const workouts = JSON.parse(
+      localStorage.getItem(STORAGE_KEY)
+    ) || [];
+
+    if (!Array.isArray(workouts)) return [];
+
+    let changed = false;
+
+    workouts.forEach(workout => {
+      if (!workout.id) {
+        workout.id = createWorkoutId();
+        changed = true;
+      }
+    });
+
+    if (changed) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(workouts));
+    }
+
+    return workouts;
+
   } catch {
     return [];
   }
@@ -526,6 +566,7 @@ function finishWorkout() {
   const notes = notesInput?.value.trim() || "";
 
   workouts.push({
+    id: createWorkoutID(),
     ...currentWorkout,
     completedAt: new Date().toISOString(),
     exercises,
@@ -965,16 +1006,68 @@ function showImportConfirmation(backup) {
   dialog.classList.remove("active");
 
   try {
+    const currentWorkouts = getSavedWorkouts();
+
+    const importedWorkouts = backupToRestore.workouts.map(workout => ({
+      ...workout,
+      id: workout.id || createWorkoutId()
+    }));
+
     let workouts;
 
     if (mode === "merge") {
-      workouts = [
-        ...getSavedWorkouts(),
-        ...backupToRestore.workouts
-      ];
+      const existingIds = new Set(
+        currentWorkouts.map(workout => workout.id)
+      );
+
+      const existingSignatures = new Set(
+        currentWorkouts.map(getWorkoutLegacySignature)
+      );
+
+      const additions = [];
+
+      backupToRestore.workouts.forEach((original, index) => {
+        const imported = importedWorkouts[index];
+
+        if (original.id) {
+          // Modern backup: compare unique IDs
+          if (!existingIds.has(imported.id)) {
+            additions.push(imported);
+            existingIds.add(imported.id);
+          }
+        } else {
+          // Older backup: compare workout details
+          const signature = getWorkoutLegacySignature(imported);
+
+          if (!existingSignatures.has(signature)) {
+            additions.push(imported);
+            existingSignatures.add(signature);
+          }
+        }
+      });
+
+      workouts = [...currentWorkouts, ...additions];
+
     } else {
-      workouts = backupToRestore.workouts;
+      // Replace everything
+      workouts = importedWorkouts;
     }
+
+    saveWorkouts(workouts);
+    renderHistory();
+    renderProgress();
+
+    showToast(
+      mode === "merge"
+        ? `Merged ${workouts.length - currentWorkouts.length} new workouts`
+        : "Backup restored successfully"
+    );
+
+  } catch (error) {
+    console.error("Restore failed:", error);
+    showToast("Could not save restored data");
+  }
+}
 
     saveWorkouts(workouts);
     renderHistory();
