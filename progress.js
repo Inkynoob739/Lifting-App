@@ -2,6 +2,7 @@
 // Progress js file
 
 import { getSavedWorkouts } from "./storage.js";
+import { getPersonalRecordData } from "./records.js";
 
 export function renderProgress() {
   const container = document.getElementById("progress-content");
@@ -251,6 +252,70 @@ export function renderProgress() {
 
   workoutCard.appendChild(workoutList);
   container.appendChild(workoutCard);
+
+  
+  // Personal Records section
+  const { records } = getPersonalRecordData(workouts);
+
+  const personalRecordsHeading = document.createElement("h2");
+  personalRecordsHeading.className = "progress-section-heading";
+  personalRecordsHeading.textContent = "Personal Records";
+  container.appendChild(personalRecordsHeading);
+
+  const recordNames = Object.keys(records)
+    .filter(name =>
+      records[name].heaviestWeight || records[name].highestReps
+    )
+    .sort();
+
+  if (recordNames.length === 0) {
+    const emptyRecords = document.createElement("div");
+    emptyRecords.className = "empty-state";
+    emptyRecords.textContent =
+      "Complete weighted sets to start establishing personal records.";
+    container.appendChild(emptyRecords);
+  }
+
+  recordNames.forEach(name => {
+    const data = records[name];
+
+    const card = document.createElement("div");
+    card.className = "progress-card";
+
+    const title = document.createElement("h3");
+    title.textContent = name;
+    card.appendChild(title);
+
+    const recordGrid = document.createElement("div");
+    recordGrid.className = "progress-records";
+
+    if (data.heaviestWeight) {
+      recordGrid.appendChild(
+        createRecord(
+          "Heaviest Weight",
+          `${data.heaviestWeight.value} lb`,
+          `${data.heaviestWeight.reps} reps · ${
+            new Date(data.heaviestWeight.date).toLocaleDateString()
+          }`
+        )
+      );
+    }
+
+    if (data.highestReps) {
+      recordGrid.appendChild(
+        createRecord(
+          "Most Reps",
+          `${data.highestReps.value} reps`,
+          `${data.highestReps.weight} lb · ${
+            new Date(data.highestReps.date).toLocaleDateString()
+          }`
+        )
+      );
+    }
+
+    card.appendChild(recordGrid);
+    container.appendChild(card);
+  });
 
   // Exercise records
   const heading = document.createElement("h2");
