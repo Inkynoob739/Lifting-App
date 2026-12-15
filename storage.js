@@ -1,5 +1,6 @@
 export const STORAGE_KEY = "liftingAppWorkouts";
 export const DRAFT_KEY = "liftingAppDraft";
+export const DELETED_KEY = "liftingAppDeletedWorkouts";
 
 export function createWorkoutId() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -38,7 +39,27 @@ export function getSavedWorkouts() {
   }
 }
 
+export function getDeletedWorkoutIds() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(DELETED_KEY)) || [];
+    return Array.isArray(ids) ? ids : [];
+  } catch {
+    return [];
+  }
+}
+
+export function clearDeletedWorkoutIds() {
+  localStorage.removeItem(DELETED_KEY);
+}
+
 export function saveWorkouts(workouts) {
+  const previous = getSavedWorkouts();
+  const nextIds = new Set(workouts.map(workout => workout.id).filter(Boolean));
+  const removedIds = previous.map(workout => workout.id).filter(id => id && !nextIds.has(id));
+  if (removedIds.length) {
+    const deleted = new Set([...getDeletedWorkoutIds(), ...removedIds]);
+    localStorage.setItem(DELETED_KEY, JSON.stringify([...deleted]));
+  }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(workouts));
   document.dispatchEvent(new Event("workouts-local-saved"));
 }

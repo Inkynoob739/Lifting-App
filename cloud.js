@@ -1,5 +1,8 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { getSavedWorkouts, saveWorkouts, getDraft, saveDraft, clearDraft } from "./storage.js";
+import {
+  getSavedWorkouts, saveWorkouts, getDraft, saveDraft, clearDraft,
+  getDeletedWorkoutIds, clearDeletedWorkoutIds, getLocalDateKey
+} from "./storage.js";
 
 const SUPABASE_URL = "https://kgqdmssbxeteyklffusz.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_E6u_BuvKZufNIHvV3VECkg_lKoIpsr2";
@@ -55,11 +58,18 @@ export async function syncCloudData() {
     if (remoteWorkoutsResult.error) throw remoteWorkoutsResult.error;
     if (remoteDraftResult.error) throw remoteDraftResult.error;
 
-    const localWorkouts = getSavedWorkouts();
+    const deletedIds = getDeletedWorkoutIds();
+    if (deletedIds.length) {
+      const { error } = await supabase.from("workouts")
+        .delete().eq("user_id", user.id).in("workout_id", deletedIds);
+      if (error) throw error;
+    }
+
+    const deletedSet = new Set(deletedIds);
     const merged = new Map();
 
-    localWorkouts.forEach(workout => {
-      if (workout?.id) {
+    getSavedWorkouts().forEach(workout => {
+      if (workout?.id && !deletedSet.has(workout.id)) {
         merged.set(workout.id, {
           ...workout,
           updatedAt: workout.updatedAt || new Date().toISOString()
@@ -68,6 +78,7 @@ export async function syncCloudData() {
     });
 
     (remoteWorkoutsResult.data || []).forEach(row => {
+      if (deletedSet.has(row.workout_id)) return;
       const remoteWorkout = {
         ...row.workout_data,
         id: row.workout_id,
@@ -95,6 +106,8 @@ export async function syncCloudData() {
       if (error) throw error;
     }
 
+    clearDeletedWorkoutIds();
+
     const localDraft = getDraft();
     const remoteDraft = remoteDraftResult.data?.draft_data || null;
     const remoteDraftTime = remoteDraftResult.data?.updated_at || remoteDraft?.updatedAt;
@@ -108,22 +121,23 @@ export async function syncCloudData() {
       chosenDraft = localDraft || remoteDraft;
     }
 
-    if (chosenDraft && chosenDraft.dateKey) {
+    if (chosenDraft && chosenDraft.dateKey === getLocalDateKey()) {
       const draftToSave = {
         ...chosenDraft,
         updatedAt: chosenDraft.updatedAt || remoteDraftTime || new Date().toISOString()
       };
-      if (draftToSave.dateKey === new Date().toLocaleDateString("en-CA")) {
-        saveDraft(draftToSave);
-        const { error } = await supabase.from("workout_drafts").upsert({
-          user_id: user.id,
-          draft_data: draftToSave,
-          updated_at: draftToSave.updatedAt
-        }, { onConflict: "user_id" });
-        if (error) throw error;
-      } else if (localDraft) {
-        clearDraft();
-      }
+      saveDraft(draftToSave);
+      const { error } = await supabase.from("workout_drafts").upsert({
+        user_id: user.id,
+        draft_data: draftToSave,
+        updated_at: draftToSave.updatedAt
+      }, { onConflict: "user_id" });
+      if (error) throw error;
+    } else if (remoteDraftResult.data) {
+      const { error } = await supabase.from("workout_drafts")
+        .delete().eq("user_id", user.id);
+      if (error) throw error;
+      if (localDraft) clearDraft();
     }
 
     setSyncStatus(`Synced · ${mergedWorkouts.length} workouts`, "success");
