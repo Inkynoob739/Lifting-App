@@ -58,49 +58,69 @@ export async function syncCloudData() {
     if (remoteWorkoutsResult.error) throw remoteWorkoutsResult.error;
     if (remoteDraftResult.error) throw remoteDraftResult.error;
 
-    const deletedIds = getDeletedWorkoutIds();
-    if (deletedIds.length) {
-      const { error } = await supabase.from("workouts")
-        .delete().eq("user_id", user.id).in("workout_id", deletedIds);
-      if (error) throw error;
-    }
-
-    const deletedSet = new Set(deletedIds);
+    const deletedIds = new Set(getDeletedWorkoutIds());
+    const remoteRows = remoteWorkoutsResult.data || [];
+    const remoteTombstones = new Map(
+      remoteRows
+        .filter(row => row.workout_data?.__deleted === true)
+        .map(row => [row.workout_id, row.updated_at])
+    );
     const merged = new Map();
 
     getSavedWorkouts().forEach(workout => {
-      if (workout?.id && !deletedSet.has(workout.id)) {
-        merged.set(workout.id, {
-          ...workout,
-          updatedAt: workout.updatedAt || new Date().toISOString()
-        });
-      }
+      if (!workout?.id) return;
+      const remoteDeletionTime = remoteTombstones.get(workout.id);
+      if (deletedIds.has(workout.id)) return;
+      if (remoteDeletionTime && !newerTimestamp(workout.updatedAt, remoteDeletionTime)) return;
+      merged.set(workout.id, {
+        ...workout,
+        updatedAt: workout.updatedAt || new Date().toISOString()
+      });
     });
 
-    (remoteWorkoutsResult.data || []).forEach(row => {
-      if (deletedSet.has(row.workout_id)) return;
+    remoteRows.forEach(row => {
+      const id = row.workout_id;
+      if (row.workout_data?.__deleted === true || deletedIds.has(id)) return;
       const remoteWorkout = {
         ...row.workout_data,
-        id: row.workout_id,
+        id,
         updatedAt: row.updated_at
       };
-      const localWorkout = merged.get(row.workout_id);
+      const localWorkout = merged.get(id);
       if (!localWorkout || newerTimestamp(remoteWorkout.updatedAt, localWorkout.updatedAt)) {
-        merged.set(row.workout_id, remoteWorkout);
+        merged.set(id, remoteWorkout);
       }
     });
 
     const mergedWorkouts = [...merged.values()];
     saveWorkouts(mergedWorkouts);
 
-    if (mergedWorkouts.length) {
-      const rows = mergedWorkouts.map(workout => ({
-        user_id: user.id,
-        workout_id: workout.id,
-        workout_data: workout,
-        updated_at: workout.updatedAt || new Date().toISOString()
-      }));
-      const { error } = await supabase.from("workouts").upsert(rows, {
+    const rowsToUpsert = mergedWorkouts.map(workout => ({
+      user_id: user.id,
+      workout_id: workout.id,
+      workout_data: workout,
+      updated_at: workout.updatedAt || new Date().toISOString()
+    }));
+
+    const tombstoneIds = new Set([
+      ...deletedIds,
+      ...[...remoteTombstones.entries()]
+        .filter(([id, remoteTime]) => {
+          const local = merged.get(id);
+          return !local || !newerTimestamp(local.updatedAt, remoteTime);
+        })
+        .map(([id]) => id)
+    ]);
+
+    tombstoneIds.forEach(id => rowsToUpsert.push({
+      user_id: user.id,
+      workout_id: id,
+      workout_data: { __deleted: true },
+      updated_at: new Date().toISOString()
+    }));
+
+    if (rowsToUpsert.length) {
+      const { error } = await supabase.from("workouts").upsert(rowsToUpsert, {
         onConflict: "user_id,workout_id"
       });
       if (error) throw error;
