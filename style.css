@@ -1116,3 +1116,73 @@ main {
   }
 }
 
+
+/* Set completion */
+
+.set-row {
+  transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.set-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.confirm-set,
+.reopen-set {
+  border: none;
+  border-radius: 7px;
+  padding: 7px 9px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirm-set {
+  background: rgba(52, 120, 229, 0.18);
+  color: #6da4ff;
+}
+
+.reopen-set {
+  background: rgba(255, 255, 255, 0.08);
+  color: #aaa;
+}
+
+.remove-set {
+  cursor: pointer;
+}
+
+.set-summary {
+  display: none;
+}
+
+.set-row.completed {
+  background: rgba(60, 180, 110, 0.08);
+  border-radius: 8px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.set-row.completed input {
+  display: none;
+}
+
+.set-row.completed .set-summary {
+  display: block;
+  grid-column: 2 / 4;
+  color: #72d69b;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.set-row.completed .set-number {
+  color: #72d69b;
+}
+
+.confirm-set:active,
+.reopen-set:active,
+.remove-set:active {
+  transform: scale(0.94);
+}
