@@ -88,7 +88,8 @@ function saveWorkoutDraft() {
 
       sets.push({
         weight: inputs[0].value,
-        reps: inputs[1].value
+        reps: inputs[1].value,
+        completed: row.dataset.completed === "true"
       });
     });
 
@@ -250,8 +251,13 @@ function addExerciseCard(exerciseName, container, savedExercise = null) {
 
   if (savedExercise && savedExercise.sets.length > 0) {
     savedExercise.sets.forEach(set => {
-      addSetRow(setsContainer, set.weight, set.reps);
-    });
+      addSetRow(
+      setsContainer,
+      set.weight,
+      set.reps,
+      set.completed === true
+    );
+  });
   } else {
     for (let i = 0; i < 3; i++) {
       addSetRow(setsContainer);
@@ -266,26 +272,102 @@ function addExerciseCard(exerciseName, container, savedExercise = null) {
   container.appendChild(card);
 }
 
+function triggerHaptic(type = "set") {
+  if (!("vibrate" in navigator)) return;
+
+  if (type === "finish") {
+    navigator.vibrate([50, 40, 100]);
+  } else {
+    navigator.vibrate(30);
+  }
+}
+
 // Add a set row
-function addSetRow(container, weight = "", reps = "") {
+
+function addSetRow(container, weight = "", reps = "", completed = false) {
   const row = document.createElement("div");
   row.className = "set-row";
+  row.dataset.completed = completed ? "true" : "false";
 
   row.innerHTML = `
     <span class="set-number"></span>
+
     <input type="number" min="0" step="0.5"
       placeholder="0" aria-label="Weight in pounds">
-    <input type="number" min="0" step="1"
+
+    <input type="number" min="1" step="1"
       placeholder="0" aria-label="Repetitions">
-    <button class="remove-set" aria-label="Remove set">×</button>
+
+    <span class="set-summary"></span>
+
+    <div class="set-actions">
+      <button type="button" class="confirm-set">OK</button>
+      <button type="button" class="reopen-set">Edit</button>
+      <button type="button" class="remove-set"
+        aria-label="Remove set">×</button>
+    </div>
   `;
 
   const inputs = row.querySelectorAll("input");
+  const confirmButton = row.querySelector(".confirm-set");
+  const reopenButton = row.querySelector(".reopen-set");
+  const summary = row.querySelector(".set-summary");
+
   inputs[0].value = weight;
   inputs[1].value = reps;
 
+  function updateCompletedState() {
+    const isCompleted = row.dataset.completed === "true";
+
+    row.classList.toggle("completed", isCompleted);
+
+    inputs.forEach(input => {
+      input.disabled = isCompleted;
+    });
+
+    confirmButton.hidden = isCompleted;
+    reopenButton.hidden = !isCompleted;
+
+    summary.textContent = isCompleted
+      ? `${inputs[0].value} lb × ${inputs[1].value} reps`
+      : "";
+  }
+
   inputs.forEach(input => {
     input.addEventListener("input", saveWorkoutDraft);
+  });
+
+  confirmButton.addEventListener("click", () => {
+    const weightValue = inputs[0].value.trim();
+    const repsValue = inputs[1].value.trim();
+
+    const weightNumber = Number(weightValue);
+    const repsNumber = Number(repsValue);
+
+    if (
+      weightValue === "" ||
+      repsValue === "" ||
+      !Number.isFinite(weightNumber) ||
+      !Number.isFinite(repsNumber) ||
+      weightNumber < 0 ||
+      repsNumber <= 0 ||
+      !Number.isInteger(repsNumber)
+    ) {
+      showToast("Enter a valid weight and rep count");
+      return;
+    }
+
+    row.dataset.completed = "true";
+    updateCompletedState();
+    saveWorkoutDraft();
+
+    triggerHaptic("set");
+  });
+
+  reopenButton.addEventListener("click", () => {
+    row.dataset.completed = "false";
+    updateCompletedState();
+    saveWorkoutDraft();
   });
 
   row.querySelector(".remove-set").addEventListener("click", () => {
@@ -295,6 +377,8 @@ function addSetRow(container, weight = "", reps = "") {
   });
 
   container.appendChild(row);
+
+  updateCompletedState();
   updateSetNumbers(container);
 }
 
@@ -413,6 +497,7 @@ function showToast(message) {
 
 // Save the completed workout
 function finishWorkout() {
+  let incompleteSet = false;
   if (!currentWorkout) return;
 
   const exerciseCards = document.querySelectorAll(".exercise-card");
@@ -422,16 +507,29 @@ function finishWorkout() {
     const name = card.dataset.exercise;
     const sets = [];
 
-    card.querySelectorAll(".set-row").forEach(row => {
-      const inputs = row.querySelectorAll("input");
-      const weight = Number(inputs[0].value);
-      const reps = Number(inputs[1].value);
+    if (incompleteSet) {
+      alert("Please confirm or clear all entered sets before finishing.");
+      return;
+    }
 
-      if (inputs[0].value !== "" && inputs[1].value !== "") {
-        sets.push({ weight, reps });
-      }
-    });
+   card.querySelectorAll(".set-row").forEach(row => {
+  const inputs = row.querySelectorAll("input");
 
+  const weightValue = inputs[0].value.trim();
+  const repsValue = inputs[1].value.trim();
+
+  if (weightValue === "" && repsValue === "") return;
+
+  if (row.dataset.completed !== "true") {
+    incompleteSet = true;
+    return;
+  }
+
+  sets.push({
+    weight: Number(weightValue),
+    reps: Number(repsValue)
+  });
+});
     if (sets.length > 0) {
       exercises.push({ name, sets });
     }
@@ -471,6 +569,7 @@ function finishWorkout() {
 
   saveWorkouts(updatedWorkouts);
   clearDraft();
+  triggerHaptic("finish");
 
   currentWorkout = null;
   loadWorkout();
