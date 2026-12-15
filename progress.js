@@ -344,7 +344,7 @@ function getWeekStart(dateString) {
 
 // Format volume numbers
 function formatVolume(volume) {
-  return `${Math.round(volume).toLocaleString()} lb`;
+  return `${Math.round(volume).toLocaleString()} lb·reps`;
 }
 
 // Create an individual record display
