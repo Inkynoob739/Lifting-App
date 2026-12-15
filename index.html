@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=0.1.1">
-  <link rel="shortcut icon" type="image/png" href="./icons/icon-192.png?v=0.1.1">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=0.1.2">
+  <link rel="shortcut icon" type="image/png" href="./icons/icon-192.png?v=0.1.2">
 
   <meta name="theme-color" content="#0b192b">
   <meta name="mobile-web-app-capable" content="yes">
@@ -16,7 +16,6 @@
   <title>Liftio</title>
 
   <script>
-    // Skip the introduction when today's unfinished workout is being restored.
     try {
       const draft = JSON.parse(localStorage.getItem("liftingAppDraft"));
       const now = new Date();
@@ -28,26 +27,24 @@
       if (draft && draft.dateKey === today) {
         document.documentElement.classList.add("skip-splash");
       }
-    } catch (error) {
-      // If local storage is unavailable, show the normal introduction.
-    }
+    } catch (error) {}
   </script>
 
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=0.1.1">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=0.1.2">
 </head>
 
 <body>
   <div id="splash-screen" aria-label="LIFTIO" role="status">
-    <img class="splash-logo" src="./icons/icon-512.png?v=0.1.1" alt="">
+    <img class="splash-logo" src="./icons/icon-512.png?v=0.1.2" alt="">
     <div class="splash-title">LIFTIO</div>
     <div class="splash-subtitle">Developed by Cole Jubar</div>
   </div>
   <header class="app-header">
     <div>
       <p class="eyebrow">YOUR TRAINING</p>
-      <h1>Liftio <span class="app-version">v0.1.1</span></h1>
+      <h1>Liftio <span class="app-version">v0.1.2</span></h1>
     </div>
     <button id="settings-button" aria-label="Settings">⚙</button>
   </header>
@@ -81,7 +78,6 @@
         </div>
         <span id="workout-status" class="status">Ready</span>
       </div>
-
       <div id="exercise-list"></div>
     </section>
 
@@ -105,7 +101,7 @@
     </section>
     <section id="settings-section" class="page">
       <h2>Settings</h2>
-      <p>Data backup and app preferences will go here.</p>
+      <p>Manage your LIFTIO account and workout data.</p>
     </section>
   </main>
 

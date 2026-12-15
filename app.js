@@ -7,12 +7,10 @@ import { addDataManagement } from "./backup.js";
 import { renderHome } from "./home.js";
 import { renderCalendar } from "./calendar.js";
 import { renderNutrition } from "./nutrition.js";
+import { initializeAuth } from "./auth.js";
 
-// Navigation
 document.querySelectorAll(".nav-button").forEach(button => {
-  button.addEventListener("click", () => {
-    showPage(button.dataset.page);
-  });
+  button.addEventListener("click", () => showPage(button.dataset.page));
 });
 
 document.getElementById("settings-button").addEventListener("click", () => {
@@ -20,22 +18,11 @@ document.getElementById("settings-button").addEventListener("click", () => {
 });
 
 function showPage(pageName) {
-  document.querySelectorAll(".page").forEach(page => {
-    page.classList.remove("active");
-  });
-
-  document.querySelectorAll(".nav-button").forEach(button => {
-    button.classList.remove("active");
-  });
-
+  document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
+  document.querySelectorAll(".nav-button").forEach(button => button.classList.remove("active"));
   document.getElementById(`${pageName}-section`).classList.add("active");
-
-  const activeButton = document.querySelector(
-    `.nav-button[data-page="${pageName}"]`
-  );
-
+  const activeButton = document.querySelector(`.nav-button[data-page="${pageName}"]`);
   if (activeButton) activeButton.classList.add("active");
-
   if (pageName === "home") renderHome();
   if (pageName === "history") renderHistory();
   if (pageName === "progress") renderProgress();
@@ -43,24 +30,19 @@ function showPage(pageName) {
   if (pageName === "nutrition") renderNutrition();
 }
 
-// Refresh data-dependent pages whenever workout data changes
 document.addEventListener("workouts-updated", () => {
   renderHistory();
   renderProgress();
   renderHome();
 });
 
-// Initialize the app
 const splashScreen = document.getElementById("splash-screen");
-
 if (splashScreen) {
   if (document.documentElement.classList.contains("skip-splash")) {
     splashScreen.remove();
   } else {
     splashScreen.addEventListener("animationend", event => {
-      if (event.target === splashScreen && event.animationName === "splash-exit") {
-        splashScreen.remove();
-      }
+      if (event.target === splashScreen && event.animationName === "splash-exit") splashScreen.remove();
     });
   }
 }
@@ -69,13 +51,12 @@ addDataManagement();
 loadWorkout();
 renderHistory();
 renderHome();
+initializeAuth();
 
-// Register the service worker
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
-      .catch(error => {
-        console.error("Service worker registration failed:", error);
-      });
+    navigator.serviceWorker.register("./service-worker.js").catch(error => {
+      console.error("Service worker registration failed:", error);
+    });
   });
 }
