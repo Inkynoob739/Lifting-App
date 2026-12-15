@@ -868,3 +868,17 @@ main {
   margin: 4px 0;
 }
 
+/* Personal records */
+
+.progress-section-heading {
+  margin-top: 28px;
+}
+
+.progress-record {
+  transition: border-color 0.2s ease;
+}
+
+.progress-record:hover {
+  border-color: var(--accent-color, #8b9cff);
+}
+
