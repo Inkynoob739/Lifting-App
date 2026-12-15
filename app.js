@@ -1053,37 +1053,7 @@ function showImportConfirmation(backup) {
       workouts = importedWorkouts;
     }
 
-    saveWorkouts(workouts);
-    renderHistory();
-    renderProgress();
-
-    showToast(
-      mode === "merge"
-        ? `Merged ${workouts.length - currentWorkouts.length} new workouts`
-        : "Backup restored successfully"
-    );
-
-  } catch (error) {
-    console.error("Restore failed:", error);
-    showToast("Could not save restored data");
-  }
-}
-
-    saveWorkouts(workouts);
-    renderHistory();
-    renderProgress();
-
-    showToast(
-      mode === "merge"
-        ? "Workout histories merged"
-        : "Backup restored successfully"
-    );
-  } catch (error) {
-    console.error("Restore failed:", error);
-    showToast("Could not save restored data");
-  }
-}
-
+    
 dialog.querySelector(".merge-import")
   .addEventListener("click", () => restoreBackup("merge"));
 
