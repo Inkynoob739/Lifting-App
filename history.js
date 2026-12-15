@@ -112,6 +112,7 @@ export function renderHistory() {
   const container = document.getElementById("history-list");
   const allWorkouts = getSavedWorkouts();
   const workouts = allWorkouts.slice().reverse();
+  const { workoutPRs } = getPersonalRecordData(allWorkouts);
 
   container.innerHTML = "";
 
@@ -158,8 +159,41 @@ export function renderHistory() {
       openDeleteWorkoutDialog(workoutIndex, workout.name);
     });
 
-    header.append(title, deleteButton);
-    card.append(header, details);
+    const personalRecords = workoutPRs.get(workout.id) || [];
+
+if (personalRecords.length > 0) {
+  const badge = document.createElement("span");
+  badge.className = "pr-badge";
+  badge.textContent = "NEW PR";
+  header.append(title, badge);
+} else {
+  header.appendChild(title);
+}
+
+header.appendChild(deleteButton);
+card.append(header, details);
+
+// Display the records achieved in this workout
+if (personalRecords.length > 0) {
+  const prDetails = document.createElement("div");
+  prDetails.className = "pr-details";
+
+  personalRecords.forEach(record => {
+    const line = document.createElement("p");
+
+    if (record.type === "weight") {
+      line.textContent =
+        `${record.exercise}: New heaviest weight — ${record.value} lb`;
+    } else {
+      line.textContent =
+        `${record.exercise}: New rep record — ${record.value} reps at ${record.weight} lb`;
+    }
+
+    prDetails.appendChild(line);
+  });
+
+  card.appendChild(prDetails);
+}
 
     if (workout.difficulty != null) {
       const difficulty = document.createElement("p");
