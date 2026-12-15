@@ -648,3 +648,145 @@ main {
 }
 
 
+/* Progress page */
+
+.progress-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.progress-stat {
+  background: var(--card-bg, #20242c);
+  border: 1px solid var(--border-color, #343a46);
+  border-radius: 12px;
+  padding: 14px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.progress-stat strong {
+  font-size: 1.4rem;
+}
+
+.progress-stat span {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.progress-section-heading {
+  margin: 0 0 14px;
+}
+
+.progress-card {
+  margin-bottom: 16px;
+}
+
+.progress-records {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.progress-record {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--card-bg, #20242c);
+  border: 1px solid var(--border-color, #343a46);
+  border-radius: 10px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.progress-record span {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.progress-record strong {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.progress-record small {
+  font-size: 0.75rem;
+  opacity: 0.65;
+}
+
+.progress-chart-heading {
+  margin: 20px 0 10px;
+  font-size: 0.9rem;
+}
+
+.progress-chart {
+  background: var(--card-bg, #20242c);
+  border: 1px solid var(--border-color, #343a46);
+  border-radius: 10px;
+  padding: 10px;
+  overflow: hidden;
+}
+
+.progress-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.progress-chart-line {
+  fill: none;
+  stroke: var(--accent-color, #8b9cff);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.progress-chart-point {
+  fill: var(--accent-color, #8b9cff);
+  stroke: var(--card-bg, #20242c);
+  stroke-width: 2;
+}
+
+.progress-chart-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.7rem;
+  opacity: 0.65;
+  margin-top: 4px;
+}
+
+.progress-history {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.progress-history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--border-color, #343a46);
+  font-size: 0.85rem;
+}
+
+.progress-history-row:last-child {
+  border-bottom: none;
+}
+
+.progress-history-row span {
+  opacity: 0.7;
+}
+
+.progress-history-row strong {
+  text-align: right;
+}
+
