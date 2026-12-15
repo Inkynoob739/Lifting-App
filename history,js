@@ -103,7 +103,7 @@ function deletePendingWorkout() {
   saveWorkouts(workouts);
 
   closeDeleteWorkoutDialog();
-  renderHistory();
+  document.dispatchEvent(new Event("workouts-updated"));
   showToast("Workout deleted");
 }
 
