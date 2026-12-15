@@ -1,5 +1,6 @@
 
 import { getSavedWorkouts, saveWorkouts } from "./storage.js";
+import { getPersonalRecordData } from "./records.js";
 
 let pendingDeleteIndex = null;
 
