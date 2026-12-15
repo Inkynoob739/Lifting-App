@@ -882,3 +882,237 @@ main {
   border-color: var(--accent-color, #8b9cff);
 }
 
+
+/* Workout editing */
+
+.edit-workout-button {
+  background: rgba(100, 160, 255, 0.14);
+  color: #78aaff;
+  border: 1px solid rgba(100, 160, 255, 0.25);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.75);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.edit-dialog-overlay.active {
+  display: flex;
+}
+
+.edit-dialog {
+  background: var(--card-bg, #1c1c1e);
+  color: var(--text-color, #fff);
+  width: 100%;
+  max-width: 560px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  border-radius: 18px;
+  padding: 20px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.edit-dialog-header,
+.edit-exercise-header,
+.edit-exercises-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.edit-dialog-header h3,
+.edit-exercises-heading h4 {
+  margin: 0;
+}
+
+.edit-close-button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1.7rem;
+  cursor: pointer;
+  padding: 4px 10px;
+}
+
+.edit-workout-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.edit-workout-form > label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.edit-workout-form input,
+.edit-workout-form select,
+.edit-workout-form textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: rgba(255, 255, 255, 0.07);
+  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 9px;
+  padding: 11px;
+  font: inherit;
+}
+
+.edit-workout-form input:focus,
+.edit-workout-form select:focus,
+.edit-workout-form textarea:focus {
+  outline: 2px solid #78aaff;
+  outline-offset: 1px;
+}
+
+.edit-workout-form select option {
+  background: #222;
+  color: #fff;
+}
+
+.edit-exercises-heading {
+  margin-top: 5px;
+}
+
+.edit-add-exercise,
+.edit-add-set {
+  background: rgba(100, 160, 255, 0.12);
+  color: #78aaff;
+  border: 1px solid rgba(100, 160, 255, 0.2);
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-exercises-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.edit-exercise-card {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.edit-exercise-name {
+  flex: 1;
+}
+
+.edit-remove-exercise {
+  background: rgba(255, 80, 80, 0.12);
+  color: #ff8585;
+  border: none;
+  border-radius: 7px;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.edit-set-labels,
+.edit-set-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 34px;
+  gap: 8px;
+  align-items: center;
+}
+
+.edit-set-labels {
+  color: var(--muted-text, #999);
+  font-size: 0.75rem;
+  padding: 0 2px;
+}
+
+.edit-sets-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edit-set-row input {
+  width: 100%;
+  padding: 9px 7px;
+}
+
+.edit-remove-button {
+  background: rgba(255, 80, 80, 0.12);
+  color: #ff8585;
+  border: none;
+  border-radius: 7px;
+  height: 36px;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.edit-add-set {
+  align-self: flex-start;
+}
+
+.edit-error {
+  color: #ff8585;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.edit-dialog-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.edit-dialog-actions button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-cancel-button {
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.edit-save-button {
+  background: #3478e5;
+  color: white;
+  border: none;
+}
+
+@media (max-width: 420px) {
+  .edit-dialog {
+    padding: 15px;
+  }
+
+  .edit-dialog-actions {
+    position: sticky;
+    bottom: -15px;
+    background: var(--card-bg, #1c1c1e);
+    padding: 10px 0;
+  }
+}
+
