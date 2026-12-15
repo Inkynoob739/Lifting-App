@@ -9,6 +9,8 @@ import {
   getLocalDateKey
 } from "./storage.js";
 
+import { getPersonalRecordData } from "./records.js";
+
 let currentWorkout = null;
 
 const workoutSchedule = {
@@ -451,16 +453,23 @@ function finishWorkout() {
 
   const notes = notesInput?.value.trim() || "";
 
-  workouts.push({
+  
+  const completedWorkout = {
     id: createWorkoutId(),
     ...currentWorkout,
     completedAt: new Date().toISOString(),
     exercises,
     difficulty,
     notes
-  });
+  };
 
-  saveWorkouts(workouts);
+  const updatedWorkouts = [...workouts, completedWorkout];
+
+  // Identify new records before saving
+  const { workoutPRs } = getPersonalRecordData(updatedWorkouts);
+  const newPRs = workoutPRs.get(completedWorkout.id) || [];
+
+  saveWorkouts(updatedWorkouts);
   clearDraft();
 
   currentWorkout = null;
@@ -470,5 +479,11 @@ function finishWorkout() {
 
   document.dispatchEvent(new Event("workouts-updated"));
 
-  showToast("Workout saved successfully");
+  if (newPRs.length > 0) {
+    const prCount = newPRs.length;
+    showToast(`New personal record${prCount > 1 ? "s" : ""}! ${prCount} achieved`);
+  } else {
+    showToast("Workout saved successfully");
+  }
 }
+
