@@ -620,6 +620,31 @@ main {
   margin-bottom: 20px;
 }
 
+.import-dialog-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 
+.import-dialog-actions button {
+  width: 100%;
+  padding: 13px;
+  font-size: 13px;
+}
+
+.merge-import {
+  background: var(--accent);
+  color: #0b0f17;
+}
+
+.replace-import {
+  background: var(--danger);
+  color: white;
+}
+
+.cancel-import {
+  background: var(--surface-light);
+  color: var(--text);
+}
 
 
