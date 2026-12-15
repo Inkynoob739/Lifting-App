@@ -508,10 +508,10 @@ function finishWorkout() {
     const sets = [];
 
     if (incompleteSet) {
-      alert("Please confirm or clear all entered sets before finishing.");
+      showToast("Please confirm or clear all entered sets");
       return;
     }
-
+    
    card.querySelectorAll(".set-row").forEach(row => {
   const inputs = row.querySelectorAll("input");
 
@@ -536,10 +536,9 @@ function finishWorkout() {
   });
 
   if (exercises.length === 0) {
-    alert("Enter at least one completed set before saving.");
+    showToast("Enter at least one completed set before saving");
     return;
   }
-
   const workouts = getSavedWorkouts();
 
   const difficultySlider = document.getElementById("workout-difficulty");
