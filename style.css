@@ -580,6 +580,46 @@ main {
 }
 
 
+/* Data management */
+.data-management {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 20px;
+}
+
+.data-management h2 {
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.data-management p {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.data-management button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.backup-status {
+  color: var(--green);
+  font-size: 11px;
+  margin-top: 10px;
+}
+
+.import-dialog-message {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
 
 
 
