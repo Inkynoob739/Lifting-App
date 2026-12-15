@@ -3,9 +3,7 @@ export const DRAFT_KEY = "liftingAppDraft";
 export const DELETED_KEY = "liftingAppDeletedWorkouts";
 
 export function createWorkoutId() {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
   return `workout-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
@@ -54,13 +52,31 @@ export function clearDeletedWorkoutIds() {
 
 export function saveWorkouts(workouts) {
   const previous = getSavedWorkouts();
+  const previousById = new Map(previous.map(workout => [workout.id, workout]));
   const nextIds = new Set(workouts.map(workout => workout.id).filter(Boolean));
   const removedIds = previous.map(workout => workout.id).filter(id => id && !nextIds.has(id));
+
   if (removedIds.length) {
     const deleted = new Set([...getDeletedWorkoutIds(), ...removedIds]);
     localStorage.setItem(DELETED_KEY, JSON.stringify([...deleted]));
   }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(workouts));
+
+  const now = new Date().toISOString();
+  const timestamped = workouts.map(workout => {
+    const previousWorkout = previousById.get(workout.id);
+    if (!previousWorkout) return { ...workout, updatedAt: workout.updatedAt || now };
+
+    const { updatedAt: oldTimestamp, ...oldData } = previousWorkout;
+    const { updatedAt: newTimestamp, ...newData } = workout;
+    const changed = JSON.stringify(oldData) !== JSON.stringify(newData);
+
+    return {
+      ...workout,
+      updatedAt: changed ? now : (newTimestamp || oldTimestamp || now)
+    };
+  });
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(timestamped));
   document.dispatchEvent(new Event("workouts-local-saved"));
 }
 
@@ -76,7 +92,7 @@ export function getDraft() {
     if (draft && draft.dateKey === getLocalDateKey()) return draft;
     localStorage.removeItem(DRAFT_KEY);
     return null;
-  } catch (error) {
+  } catch {
     localStorage.removeItem(DRAFT_KEY);
     return null;
   }

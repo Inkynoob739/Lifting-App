@@ -30,11 +30,14 @@ function showPage(pageName) {
   if (pageName === "nutrition") renderNutrition();
 }
 
-document.addEventListener("workouts-updated", () => {
+document.addEventListener("workouts-updated", refreshWorkoutViews);
+document.addEventListener("cloud-workouts-loaded", refreshWorkoutViews);
+
+function refreshWorkoutViews() {
   renderHistory();
   renderProgress();
   renderHome();
-});
+}
 
 const splashScreen = document.getElementById("splash-screen");
 if (splashScreen) {

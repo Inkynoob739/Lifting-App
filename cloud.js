@@ -141,7 +141,7 @@ export async function syncCloudData() {
     }
 
     setSyncStatus(`Synced · ${mergedWorkouts.length} workouts`, "success");
-    document.dispatchEvent(new Event("workouts-updated"));
+    document.dispatchEvent(new Event("cloud-workouts-loaded"));
   } catch (error) {
     console.error("Cloud sync failed:", error);
     setSyncStatus(error.message || "Sync failed. Check your connection.", "error");
