@@ -936,19 +936,18 @@ function showImportConfirmation(backup) {
     dialog.className = "delete-dialog-overlay";
 
     dialog.innerHTML = `
-      <div class="delete-dialog" role="dialog"
-           aria-modal="true" aria-labelledby="import-dialog-title">
+  <div class="delete-dialog" role="dialog"
+       aria-modal="true" aria-labelledby="import-dialog-title">
+    <h3 id="import-dialog-title">Restore Backup</h3>
+    <p class="import-dialog-message"></p>
 
-        <h3 id="import-dialog-title">Restore Backup?</h3>
-
-        <p class="import-dialog-message"></p>
-
-        <div class="delete-dialog-actions">
-          <button class="cancel-import">Cancel</button>
-          <button class="confirm-import">Restore Backup</button>
-        </div>
-      </div>
-    `;
+    <div class="import-dialog-actions">
+      <button class="cancel-import">Cancel</button>
+      <button class="merge-import">Merge Histories</button>
+      <button class="replace-import">Replace Everything</button>
+    </div>
+  </div>
+`;
 
     document.body.appendChild(dialog);
 
@@ -958,26 +957,45 @@ function showImportConfirmation(backup) {
         dialog.backup = null;
       });
 
-    dialog.querySelector(".confirm-import")
-      .addEventListener("click", () => {
-        if (!dialog.backup) return;
+    function restoreBackup(mode) {
+  if (!dialog.backup) return;
 
-        const backupToRestore = dialog.backup;
-        dialog.backup = null;
-        dialog.classList.remove("active");
+  const backupToRestore = dialog.backup;
+  dialog.backup = null;
+  dialog.classList.remove("active");
 
-        try {
-          saveWorkouts(backupToRestore.workouts);
+  try {
+    let workouts;
 
-          renderHistory();
-          renderProgress();
+    if (mode === "merge") {
+      workouts = [
+        ...getSavedWorkouts(),
+        ...backupToRestore.workouts
+      ];
+    } else {
+      workouts = backupToRestore.workouts;
+    }
 
-          showToast("Backup restored successfully");
-        } catch (error) {
-          console.error("Restore failed:", error);
-          showToast("Could not save restored data");
-        }
-      });
+    saveWorkouts(workouts);
+    renderHistory();
+    renderProgress();
+
+    showToast(
+      mode === "merge"
+        ? "Workout histories merged"
+        : "Backup restored successfully"
+    );
+  } catch (error) {
+    console.error("Restore failed:", error);
+    showToast("Could not save restored data");
+  }
+}
+
+dialog.querySelector(".merge-import")
+  .addEventListener("click", () => restoreBackup("merge"));
+
+dialog.querySelector(".replace-import")
+  .addEventListener("click", () => restoreBackup("replace"));
 
     dialog.addEventListener("click", event => {
       if (event.target === dialog) {
@@ -993,7 +1011,7 @@ function showImportConfirmation(backup) {
   const backupCount = backup.workouts.length;
 
   dialog.querySelector(".import-dialog-message").textContent =
-    `This backup contains ${backupCount} workouts. Your current ${currentCount} saved workouts will be replaced. This cannot be undone.`;
+  `Your backup contains ${backupCount} workouts, and you currently have ${currentCount} saved workouts. Choose whether to combine both histories or replace your current history.`;
 
   dialog.classList.add("active");
   dialog.querySelector(".cancel-import").focus();
