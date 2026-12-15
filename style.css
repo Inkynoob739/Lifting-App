@@ -836,3 +836,35 @@ main {
   opacity: 0.7;
 }
 
+
+/* Personal record indicators */
+
+.pr-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(70, 190, 130, 0.15);
+  color: #55d69a;
+  border: 1px solid rgba(70, 190, 130, 0.3);
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.pr-details {
+  background: rgba(70, 190, 130, 0.08);
+  border-left: 3px solid #55d69a;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 12px 0;
+}
+
+.pr-details p {
+  color: #55d69a;
+  font-size: 0.8rem;
+  margin: 4px 0;
+}
+
