@@ -4,6 +4,9 @@ import { loadWorkout } from "./workout.js";
 import { renderHistory } from "./history.js";
 import { renderProgress } from "./progress.js";
 import { addDataManagement } from "./backup.js";
+import { renderHome } from "./home.js";
+import { renderCalendar } from "./calendar.js";
+import { renderNutrition } from "./nutrition.js";
 
 // Navigation
 document.querySelectorAll(".nav-button").forEach(button => {
@@ -33,14 +36,18 @@ function showPage(pageName) {
 
   if (activeButton) activeButton.classList.add("active");
 
+  if (pageName === "home") renderHome();
   if (pageName === "history") renderHistory();
   if (pageName === "progress") renderProgress();
+  if (pageName === "calendar") renderCalendar();
+  if (pageName === "nutrition") renderNutrition();
 }
 
 // Refresh data-dependent pages whenever workout data changes
 document.addEventListener("workouts-updated", () => {
   renderHistory();
   renderProgress();
+  renderHome();
 });
 
 // Initialize the app
@@ -61,6 +68,7 @@ if (splashScreen) {
 addDataManagement();
 loadWorkout();
 renderHistory();
+renderHome();
 
 // Register the service worker
 if ("serviceWorker" in navigator) {

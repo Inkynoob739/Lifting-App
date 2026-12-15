@@ -52,7 +52,27 @@
   </header>
 
   <main>
-    <section id="workout-section" class="page active">
+    <section id="home-section" class="page active">
+      <div class="home-welcome">
+        <p class="eyebrow">WELCOME BACK</p>
+        <h2>Ready to make progress?</h2>
+      </div>
+      <div class="streak-card">
+        <div class="streak-flame" aria-hidden="true">🔥</div>
+        <div class="streak-copy">
+          <p class="eyebrow">CONSISTENCY STREAK</p>
+          <div class="streak-number"><strong id="streak-count">0</strong> <span id="streak-unit">weeks</span></div>
+          <p id="streak-message">Complete a workout to start your streak.</p>
+        </div>
+      </div>
+      <div class="today-card">
+        <p class="eyebrow">TODAY'S WORKLOAD</p>
+        <h3 id="home-workout-title">Loading workout...</h3>
+        <p id="home-workout-description">Your scheduled session</p>
+      </div>
+    </section>
+
+    <section id="workout-section" class="page">
       <div class="section-heading">
         <div>
           <p class="eyebrow">TODAY</p>
@@ -74,17 +94,26 @@
       <div id="progress-content"></div>
     </section>
 
+    <section id="calendar-section" class="page">
+      <h2>Calendar</h2>
+      <div id="calendar-content"></div>
+    </section>
+    <section id="nutrition-section" class="page">
+      <h2>Nutrition</h2>
+      <div id="nutrition-content"></div>
+    </section>
     <section id="settings-section" class="page">
       <h2>Settings</h2>
       <p>Data backup and app preferences will go here.</p>
     </section>
   </main>
 
-  <nav class="bottom-nav">
-    <button class="nav-button active" data-page="workout">Workout</button>
-    <button class="nav-button" data-page="history">History</button>
-    <button class="nav-button" data-page="progress">Progress</button>
-    <button class="nav-button" data-page="settings">Settings</button>
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="nav-button" data-page="history"><span class="nav-icon" aria-hidden="true">◷</span><span>History</span></button>
+    <button class="nav-button" data-page="progress"><span class="nav-icon" aria-hidden="true">↗</span><span>Progress</span></button>
+    <button class="nav-button nav-workout" data-page="workout"><span class="nav-workout-icon" aria-hidden="true">🏋</span><span>Workout</span></button>
+    <button class="nav-button" data-page="calendar"><span class="nav-icon" aria-hidden="true">▦</span><span>Calendar</span></button>
+    <button class="nav-button" data-page="nutrition"><span class="nav-icon" aria-hidden="true">◉</span><span>Nutrition</span></button>
   </nav>
 
   <script type="module" src="app.js"></script>
