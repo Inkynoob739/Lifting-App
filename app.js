@@ -1,3 +1,4 @@
+// Main App File
 
 import { loadWorkout } from "./workout.js";
 import { renderHistory } from "./history.js";
