@@ -754,6 +754,255 @@ function renderProgress() {
   });
 }
 
+
+// ==========================================
+// DATA BACKUP AND RESTORE
+// ==========================================
+
+function addDataManagement() {
+  const settings = document.getElementById("settings-section");
+
+  if (!settings || document.getElementById("data-management")) return;
+
+  const section = document.createElement("div");
+  section.id = "data-management";
+  section.className = "data-management";
+
+  section.innerHTML = `
+    <h2>Data Management</h2>
+    <p>Protect your workout history with a backup.</p>
+
+    <button id="export-workouts" class="primary-button">
+      ↓ Export Workout Data
+    </button>
+
+    <button id="import-workouts" class="secondary-button">
+      ↑ Import Workout Data
+    </button>
+
+    <input
+      type="file"
+      id="backup-file"
+      accept=".json,application/json"
+      hidden
+    >
+
+    <div id="backup-status" class="backup-status" role="status"></div>
+  `;
+
+  settings.appendChild(section);
+
+  document.getElementById("export-workouts")
+    .addEventListener("click", exportWorkouts);
+
+  document.getElementById("import-workouts")
+    .addEventListener("click", () => {
+      document.getElementById("backup-file").click();
+    });
+
+  document.getElementById("backup-file")
+    .addEventListener("change", handleBackupImport);
+}
+
+
+// Export all saved workouts
+function exportWorkouts() {
+  const workouts = getSavedWorkouts();
+
+  const backup = {
+    app: "Lifting App",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    workouts
+  };
+
+  const blob = new Blob(
+    [JSON.stringify(backup, null, 2)],
+    { type: "application/json" }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  const date = getLocalDateKey();
+
+  link.href = url;
+  link.download = `lifting-app-backup-${date}.json`;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  URL.revokeObjectURL(url);
+
+  showToast("Backup downloaded");
+}
+
+
+// Validate the backup before importing
+function isValidBackup(backup) {
+  if (
+    !backup ||
+    backup.app !== "Lifting App" ||
+    backup.version !== 1 ||
+    !Array.isArray(backup.workouts)
+  ) {
+    return false;
+  }
+
+  return backup.workouts.every(workout => {
+    if (
+      !workout ||
+      typeof workout.name !== "string" ||
+      typeof workout.date !== "string" ||
+      !Array.isArray(workout.exercises)
+    ) {
+      return false;
+    }
+
+    if (
+      workout.difficulty != null &&
+      (
+        !Number.isInteger(workout.difficulty) ||
+        workout.difficulty < 1 ||
+        workout.difficulty > 10
+      )
+    ) {
+      return false;
+    }
+
+    if (
+      workout.notes != null &&
+      typeof workout.notes !== "string"
+    ) {
+      return false;
+    }
+
+    return workout.exercises.every(exercise => {
+      if (
+        !exercise ||
+        typeof exercise.name !== "string" ||
+        !Array.isArray(exercise.sets)
+      ) {
+        return false;
+      }
+
+      return exercise.sets.every(set =>
+        set &&
+        Number.isFinite(Number(set.weight)) &&
+        Number.isFinite(Number(set.reps))
+      );
+    });
+  });
+}
+
+
+// Read the selected backup
+async function handleBackupImport(event) {
+  const file = event.target.files[0];
+
+  if (!file) return;
+
+  const input = event.target;
+
+  try {
+    const contents = await file.text();
+    const backup = JSON.parse(contents);
+
+    if (!isValidBackup(backup)) {
+      showToast("Invalid backup file");
+      input.value = "";
+      return;
+    }
+
+    showImportConfirmation(backup);
+
+  } catch (error) {
+    console.error("Backup import failed:", error);
+    showToast("Could not read backup file");
+  }
+
+  input.value = "";
+}
+
+
+// Custom in-app import confirmation
+function showImportConfirmation(backup) {
+  let dialog = document.getElementById("import-dialog");
+
+  if (!dialog) {
+    dialog = document.createElement("div");
+    dialog.id = "import-dialog";
+    dialog.className = "delete-dialog-overlay";
+
+    dialog.innerHTML = `
+      <div class="delete-dialog" role="dialog"
+           aria-modal="true" aria-labelledby="import-dialog-title">
+
+        <h3 id="import-dialog-title">Restore Backup?</h3>
+
+        <p class="import-dialog-message"></p>
+
+        <div class="delete-dialog-actions">
+          <button class="cancel-import">Cancel</button>
+          <button class="confirm-import">Restore Backup</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(dialog);
+
+    dialog.querySelector(".cancel-import")
+      .addEventListener("click", () => {
+        dialog.classList.remove("active");
+        dialog.backup = null;
+      });
+
+    dialog.querySelector(".confirm-import")
+      .addEventListener("click", () => {
+        if (!dialog.backup) return;
+
+        const backupToRestore = dialog.backup;
+        dialog.backup = null;
+        dialog.classList.remove("active");
+
+        try {
+          saveWorkouts(backupToRestore.workouts);
+
+          renderHistory();
+          renderProgress();
+
+          showToast("Backup restored successfully");
+        } catch (error) {
+          console.error("Restore failed:", error);
+          showToast("Could not save restored data");
+        }
+      });
+
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) {
+        dialog.classList.remove("active");
+        dialog.backup = null;
+      }
+    });
+  }
+
+  dialog.backup = backup;
+
+  const currentCount = getSavedWorkouts().length;
+  const backupCount = backup.workouts.length;
+
+  dialog.querySelector(".import-dialog-message").textContent =
+    `This backup contains ${backupCount} workouts. Your current ${currentCount} saved workouts will be replaced. This cannot be undone.`;
+
+  dialog.classList.add("active");
+  dialog.querySelector(".cancel-import").focus();
+}
+
+
+// Initialize the data management section
+addDataManagement();
+
 // Initialize the app
 loadWorkout();
 renderHistory();
