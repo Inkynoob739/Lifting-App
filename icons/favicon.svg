@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#73b4f4"/>
+  <rect x="32" y="32" width="448" height="448" rx="104" fill="#73b4f4"/>
   <g fill="#0b192b">
-    <rect x="72" y="132" width="76" height="248" rx="20"/>
+    <rect x="104" y="132" width="76" height="248" rx="20"/>
     <rect x="364" y="132" width="76" height="248" rx="20"/>
-    <rect x="132" y="220" width="248" height="72" rx="12"/>
+    <rect x="160" y="220" width="192" height="72" rx="12"/>
   </g>
 </svg>
