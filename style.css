@@ -1186,3 +1186,30 @@ main {
 .remove-set:active {
   transform: scale(0.94);
 }
+
+/* Fix set row spacing */
+.set-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.set-row input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.set-actions {
+  grid-column: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.set-row.completed .set-summary {
+  grid-column: 2 / 4;
+}
