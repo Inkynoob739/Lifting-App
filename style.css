@@ -1213,3 +1213,12 @@ main {
 .set-row.completed .set-summary {
   grid-column: 2 / 4;
 }
+
+.history-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
