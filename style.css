@@ -1560,3 +1560,24 @@ body { padding-bottom: 112px; }
 .guided-complete h2 { font-size:30px; }
 .guided-total { font-size:34px; font-weight:800; margin:10px 0; }
 @media (max-width:420px) { .guided-overlay { padding:14px 12px 24px; } .guided-title { font-size:24px; } }
+
+
+/* Guided workout completion feedback */
+.guided-complete { overflow-y:auto; }
+.guided-feedback-wrap { width:100%; max-width:520px; margin:auto; text-align:left; }
+.guided-feedback-wrap > .guided-label,
+.guided-feedback-wrap > h2,
+.guided-feedback-wrap > .guided-total,
+.guided-feedback-wrap > .guided-muted { text-align:center; }
+.guided-feedback { text-align:left; margin:18px 0 12px; }
+.guided-feedback #guided-difficulty {
+  width:100%; margin:5px 0; accent-color:var(--accent); cursor:pointer;
+}
+.guided-feedback #guided-notes {
+  width:100%; box-sizing:border-box; resize:vertical; min-height:85px;
+  background:var(--surface-light); border:1px solid var(--border);
+  border-radius:8px; color:var(--text); padding:10px; font:inherit;
+  font-size:13px; line-height:1.5;
+}
+.guided-feedback #guided-notes:focus { outline:1px solid var(--accent); border-color:var(--accent); }
+.guided-feedback-wrap > .guided-primary { margin-top:8px; }

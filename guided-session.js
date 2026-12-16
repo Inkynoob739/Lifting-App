@@ -87,11 +87,14 @@ export function initializeGuidedWorkout() {
         const rows=card.querySelector("[data-sets]");
         exercise.sets.forEach((set,j)=>{
           const row=document.createElement("div");row.className="guided-set-row"+(set.completed?" done":"");
-          row.innerHTML=`<span>Set ${j+1}</span><input type="number" min="0" step="0.5" placeholder="Weight" aria-label="Weight for set ${j+1}" value="${set.weight}" ${set.completed?"disabled":""}><input type="number" min="1" step="1" placeholder="Reps" aria-label="Reps for set ${j+1}" value="${set.reps}" ${set.completed?"disabled":""}>`;
+          row.innerHTML=`<span>Set ${j+1}</span><input type="number" min="0" step="0.5" placeholder="Weight" aria-label="Weight for set ${j+1}" value="${set.weight}"><input type="number" min="1" step="1" placeholder="Reps" aria-label="Reps for set ${j+1}" value="${set.reps}">`;
+          const inputs=row.querySelectorAll("input");
+          inputs[0].addEventListener("input",()=>{set.weight=inputs[0].value;});
+          inputs[1].addEventListener("input",()=>{set.reps=inputs[1].value;});
           if(j===activeSet&&!set.completed){
             const btn=document.createElement("button");btn.className="guided-primary";btn.textContent="Complete Set";btn.style.gridColumn="2 / 4";
             btn.addEventListener("click",()=>completeSet(i,j,row));row.appendChild(btn);
-          }else if(set.completed){const label=document.createElement("small");label.textContent="✓ Complete";label.style.gridColumn="2 / 4";row.appendChild(label);}
+          }else if(set.completed){const label=document.createElement("small");label.textContent="✓ Complete · editable";label.style.gridColumn="2 / 4";row.appendChild(label);}
           rows.appendChild(row);
         });
       }
@@ -131,15 +134,68 @@ export function initializeGuidedWorkout() {
   function finishSession(complete){
     stopTimers();restScreen.classList.remove("active");countdown.classList.remove("active");overlay.classList.remove("active");
     const exercises=session.exercises.map(e=>({name:e.name,sets:e.sets.filter(s=>s.completed).map(s=>({weight:Number(s.weight)||0,reps:Number(s.reps)||1}))})).filter(e=>e.sets.length);
-    if(!exercises.length){completeScreen.innerHTML=`<h2>Session ended</h2><p class="guided-muted">No completed sets were saved.</p><button class="guided-primary" data-done>Return Home</button>`; }
-    else{
-      const workouts=getSavedWorkouts();const workout={id:createWorkoutId(),name:session.name,date:session.date,completedAt:new Date().toISOString(),durationSeconds:elapsed(),exercises,difficulty:null,notes:complete?"Guided workout":"Guided workout · ended early"};
-      const updated=[...workouts,workout];const {workoutPRs}=getPersonalRecordData(updated);const prs=workoutPRs.get(workout.id)||[];
-      saveWorkouts(updated);clearDraft();
-      completeScreen.innerHTML=`<div class="guided-label">SESSION SAVED</div><h2>${complete?"Workout complete":"Session saved"}</h2><div class="guided-total">${formatTime(workout.durationSeconds)}</div><p class="guided-muted">${doneSets()} sets completed across ${exercises.length} exercises.</p><p class="guided-muted">${prs.length?prs.length+" new personal record(s) detected.":"Your workout has been added to history and progress."}</p><button class="guided-primary" data-done>Done</button>`;
-      document.dispatchEvent(new Event("workouts-updated"));
+    const durationSeconds=elapsed();
+    if(!exercises.length){
+      completeScreen.innerHTML=`<h2>Session ended</h2><p class="guided-muted">No completed sets were saved.</p><button class="guided-primary" data-done>Return Home</button>`;
+      completeScreen.classList.add("active");
+      completeScreen.querySelector("[data-done]").addEventListener("click",()=>{completeScreen.classList.remove("active");session=null;});
+      return;
     }
-    completeScreen.classList.add("active");completeScreen.querySelector("[data-done]").addEventListener("click",()=>{completeScreen.classList.remove("active");session=null;});
+
+    completeScreen.innerHTML=`
+      <div class="guided-feedback-wrap">
+        <div class="guided-label">WORKOUT FEEDBACK</div>
+        <h2>${complete?"Workout complete":"Session saved"}</h2>
+        <div class="guided-total">${formatTime(durationSeconds)}</div>
+        <p class="guided-muted">${doneSets()} sets completed across ${exercises.length} exercises.</p>
+        <div class="workout-feedback guided-feedback">
+          <h3>How did this workout feel?</h3>
+          <div class="difficulty-container">
+            <div class="difficulty-heading"><label for="guided-difficulty">Difficulty</label><span id="guided-difficulty-value">Not rated</span></div>
+            <input type="range" id="guided-difficulty" min="1" max="10" step="1" value="5" data-rated="false">
+            <div class="difficulty-labels"><span>Very Easy</span><span>Moderate</span><span>Very Hard</span></div>
+          </div>
+          <div class="notes-container">
+            <label for="guided-notes">Workout Notes</label>
+            <textarea id="guided-notes" rows="3" placeholder="How did the workout go? Anything worth remembering?"></textarea>
+          </div>
+        </div>
+        <button class="guided-primary" data-save>Save Workout</button>
+        <p class="guided-muted">Difficulty and notes are optional.</p>
+      </div>`;
+    completeScreen.classList.add("active");
+
+    const slider=completeScreen.querySelector("#guided-difficulty");
+    const valueDisplay=completeScreen.querySelector("#guided-difficulty-value");
+    slider.addEventListener("input",()=>{
+      slider.dataset.rated="true";
+      const value=Number(slider.value);
+      const label=value<=3?"Very Easy":value===4?"Easy":value<=6?"Moderate":value<=8?"Hard":"Very Hard";
+      valueDisplay.textContent=`${value}/10 · ${label}`;
+    });
+
+    completeScreen.querySelector("[data-save]").addEventListener("click",()=>{
+      const workouts=getSavedWorkouts();
+      const workout={
+        id:createWorkoutId(),name:session.name,date:session.date,completedAt:new Date().toISOString(),
+        durationSeconds,exercises,
+        difficulty:slider.dataset.rated==="true"?Number(slider.value):null,
+        notes:completeScreen.querySelector("#guided-notes").value.trim()
+      };
+      const updated=[...workouts,workout];
+      const {workoutPRs}=getPersonalRecordData(updated);
+      const prs=workoutPRs.get(workout.id)||[];
+      saveWorkouts(updated);clearDraft();
+      document.dispatchEvent(new Event("workouts-updated"));
+      completeScreen.innerHTML=`
+        <div class="guided-label">SESSION SAVED</div>
+        <h2>${complete?"Workout complete":"Session saved"}</h2>
+        <div class="guided-total">${formatTime(durationSeconds)}</div>
+        <p class="guided-muted">${doneSets()} sets saved across ${exercises.length} exercises.</p>
+        <p class="guided-muted">${prs.length?prs.length+" new personal record(s) detected.":"Your workout has been added to history and progress."}</p>
+        <button class="guided-primary" data-done>Done</button>`;
+      completeScreen.querySelector("[data-done]").addEventListener("click",()=>{completeScreen.classList.remove("active");session=null;});
+    });
   }
   function exitSession(){if(!session){overlay.classList.remove("active");return;}if(confirm("Exit this session? Completed sets will not be saved unless you finish the session.")){stopTimers();overlay.classList.remove("active");restScreen.classList.remove("active");countdown.classList.remove("active");session=null;}}
   return openSetup;
