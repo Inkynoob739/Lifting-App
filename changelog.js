@@ -1,6 +1,6 @@
 import { supabase, getSession } from "./cloud.js";
 
-const VERSION = "0.2.8"
+const VERSION = "0.2.8";
 const STORAGE_PREFIX = "liftioChangelogDismissed:";
 
 function wasDismissed(user) {
@@ -28,7 +28,8 @@ function showChangelog(user) {
           <li>Improved service-worker activation and removed outdated LIFTIO caches after an update.</li>
           <li>Added an explicit version check so the update screen no longer reports success without confirmation from the active worker.</li>
           <li>Improved update status messages when iOS cannot verify or activate the newest release.</li>
-        </ul>       <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>
+        </ul>
+        <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>
       </section>`;
     document.body.appendChild(overlay);
     overlay.querySelector("[data-dismiss-changelog]").addEventListener("click", async () => {
