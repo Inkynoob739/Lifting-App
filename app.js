@@ -86,10 +86,24 @@ initializeChangelog();
 if (openGuidedWorkout.shouldPromptForRecovery()) maybeShowRecoveryPrompt();
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js").catch(error => {
-      console.error("Service worker registration failed:", error);
-    });
+  let refreshingForUpdate = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (refreshingForUpdate) return;
+    refreshingForUpdate = true;
+    window.location.reload();
+  });
+
+  window.addEventListener("load", async () => {
+    try {
+      const registration = await navigator.serviceWorker.register("./service-worker.js", {
+        updateViaCache: "none"
+      });
+      // iOS home-screen apps can be slow to discover a changed service worker.
+      // Explicitly check on each launch instead of relying only on Safari's interval.
+      await registration.update();
+    } catch (error) {
+      console.error("Service worker registration/update failed:", error);
+    }
   });
 }
 function maybeShowRecoveryPrompt() {
