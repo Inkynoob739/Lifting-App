@@ -1921,3 +1921,40 @@ body { padding-bottom: 112px; }
   border-color: var(--accent);
   color: var(--text);
 }
+
+
+/* v0.2.7.3 homepage saved-workout discard confirmation */
+.saved-workout-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 6000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(3, 10, 20, .8);
+  backdrop-filter: blur(5px);
+}
+.saved-workout-confirm-overlay.active { display: flex; }
+.saved-workout-confirm-dialog {
+  width: 100%;
+  max-width: 390px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+}
+.saved-workout-confirm-dialog h2 { margin: 5px 0 10px; font-size: 21px; }
+.saved-workout-confirm-dialog > p:not(.eyebrow) {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.saved-workout-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.saved-workout-confirm-actions button { min-height: 46px; }
+.saved-workout-confirm-actions .confirm-delete { border-radius: 8px; font-size: 12px; font-weight: bold; }
+@media (max-width: 360px) {
+  .saved-workout-confirm-actions { grid-template-columns: 1fr; }
+}

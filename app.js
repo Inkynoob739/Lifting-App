@@ -299,9 +299,11 @@ function updateSavedWorkoutHomeCard() {
     openGuidedWorkout.resumeSavedSession();
   });
   card.querySelector("[data-discard-saved]").addEventListener("click", () => {
-    openGuidedWorkout.discardSavedSession();
-    updateSavedWorkoutHomeCard();
-    showSavedWorkoutDiscardToast();
+    showSavedWorkoutDiscardConfirmation(() => {
+      openGuidedWorkout.discardSavedSession();
+      updateSavedWorkoutHomeCard();
+      showSavedWorkoutDiscardToast();
+    });
   });
 }
 
@@ -322,4 +324,40 @@ function showSavedWorkoutDiscardToast() {
   toast.classList.add("show");
   clearTimeout(toast.timeout);
   toast.timeout = window.setTimeout(() => toast.classList.remove("show"), 3000);
+}
+
+
+function showSavedWorkoutDiscardConfirmation(onConfirm) {
+  let dialog = document.getElementById("saved-workout-discard-confirmation");
+  if (!dialog) {
+    dialog = document.createElement("div");
+    dialog.id = "saved-workout-discard-confirmation";
+    dialog.className = "saved-workout-confirm-overlay";
+    dialog.innerHTML = `
+      <section class="saved-workout-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="saved-workout-confirm-title" aria-describedby="saved-workout-confirm-message">
+        <p class="eyebrow">CONFIRM ACTION</p>
+        <h2 id="saved-workout-confirm-title">Discard saved workout?</h2>
+        <p id="saved-workout-confirm-message">Are you sure you want to discard this workout? Your saved progress will be permanently deleted.</p>
+        <div class="saved-workout-confirm-actions">
+          <button type="button" class="secondary-button" data-cancel-discard>Cancel</button>
+          <button type="button" class="confirm-delete" data-confirm-discard>Discard Workout</button>
+        </div>
+      </section>`;
+    document.body.appendChild(dialog);
+    const close = () => dialog.classList.remove("active");
+    dialog.querySelector("[data-cancel-discard]").addEventListener("click", close);
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) close();
+    });
+    dialog.addEventListener("keydown", event => {
+      if (event.key === "Escape") close();
+    });
+    dialog.querySelector("[data-confirm-discard]").addEventListener("click", () => {
+      close();
+      if (typeof dialog._onConfirm === "function") dialog._onConfirm();
+    });
+  }
+  dialog._onConfirm = onConfirm;
+  dialog.classList.add("active");
+  dialog.querySelector("[data-cancel-discard]").focus();
 }
