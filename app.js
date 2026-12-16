@@ -34,8 +34,7 @@ document.getElementById("home-button").addEventListener("click", () => {
   showPage("home");
 });
 
-// A manual update path for iOS Home Screen installations, which can retain
-// an older app-shell cache longer than a normal Safari tab.
+// Manual update check. Only reload when this check discovers a new worker.
 const refreshAppButton = document.getElementById("check-for-updates-button");
 if (refreshAppButton) {
   refreshAppButton.addEventListener("click", async () => {
@@ -43,52 +42,85 @@ if (refreshAppButton) {
       showRefreshStatus("You're offline. Connect to the internet, then check again.");
       return;
     }
+
     refreshAppButton.disabled = true;
     refreshAppButton.classList.add("is-refreshing");
     refreshAppButton.textContent = "Checking…";
     showRefreshStatus("Checking for LIFTIO updates…");
+
     try {
       const registration = "serviceWorker" in navigator
         ? await navigator.serviceWorker.getRegistration("./")
         : null;
-      if (registration) {
-        await registration.update();
-        let waitingWorker = registration.waiting;
-        if (!waitingWorker && registration.installing) {
-          waitingWorker = await new Promise(resolve => {
-            const worker = registration.installing;
-            if (!worker) return resolve(null);
-            const onStateChange = () => {
-              if (worker.state === "installed" || worker.state === "redundant") {
-                worker.removeEventListener("statechange", onStateChange);
-                resolve(worker.state === "installed" ? worker : null);
+
+      if (!registration) {
+        showRefreshStatus("App updates aren't available in this browser.");
+        return;
+      }
+
+      let discoveredWorker = null;
+      const onUpdateFound = () => {
+        discoveredWorker = registration.installing;
+      };
+
+      registration.addEventListener("updatefound", onUpdateFound, { once: true });
+      await registration.update();
+
+      if (!discoveredWorker) {
+        showRefreshStatus(`You're already on the latest version (${getAppVersion()}).`);
+        refreshAppButton.disabled = false;
+        refreshAppButton.classList.remove("is-refreshing");
+        refreshAppButton.textContent = "↻ Check for updates";
+        return;
+      }
+
+      showRefreshStatus("Update found. Installing the latest LIFTIO…");
+      const worker = discoveredWorker;
+
+      if (worker.state === "installed" && registration.waiting === worker) {
+        worker.postMessage({ type: "SKIP_WAITING" });
+      } else if (worker.state === "activating" || worker.state === "activated") {
+        // The service worker's install handler calls skipWaiting(), so it may
+        // already be activating by the time update() resolves.
+      } else {
+        await new Promise((resolve, reject) => {
+          const timeout = window.setTimeout(() => {
+            worker.removeEventListener("statechange", onStateChange);
+            reject(new Error("Update installation timed out"));
+          }, 15000);
+
+          const onStateChange = () => {
+            if (worker.state === "installed") {
+              clearTimeout(timeout);
+              worker.removeEventListener("statechange", onStateChange);
+              if (registration.waiting === worker) {
+                worker.postMessage({ type: "SKIP_WAITING" });
               }
-            };
-            worker.addEventListener("statechange", onStateChange);
-            onStateChange();
-            window.setTimeout(() => resolve(null), 8000);
-          });
-        }
-        if (waitingWorker) {
-          showRefreshStatus("Update found. Installing the latest LIFTIO…");
-          waitingWorker.postMessage({ type: "SKIP_WAITING" });
-          window.setTimeout(() => reloadFreshApp(), 3500);
-          return;
-        }
+              resolve();
+            } else if (worker.state === "activating" || worker.state === "activated") {
+              clearTimeout(timeout);
+              worker.removeEventListener("statechange", onStateChange);
+              resolve();
+            } else if (worker.state === "redundant") {
+              clearTimeout(timeout);
+              worker.removeEventListener("statechange", onStateChange);
+              reject(new Error("The update could not be installed"));
+            }
+          };
+
+          worker.addEventListener("statechange", onStateChange);
+          onStateChange();
+        });
       }
-      // Clear only the app-shell caches. Never touch localStorage, IndexedDB,
-      // authentication state, or account/workout records.
-      if ("caches" in window) {
-        const cacheNames = await caches.keys();
-        await Promise.all(cacheNames
-          .filter(name => name.startsWith("liftio-"))
-          .map(name => caches.delete(name)));
-      }
-      showRefreshStatus("No new release detected. Reloading fresh app files…");
-      window.setTimeout(() => reloadFreshApp(), 500);
+
+      // The global controllerchange handler reloads the page when the new
+      // worker takes control. This timeout is only a fallback for that event.
+      window.setTimeout(() => {
+        if (worker.state === "activated") window.location.reload();
+      }, 2500);
     } catch (error) {
       console.error("Manual app update failed:", error);
-      showRefreshStatus("Couldn't check for updates. Please try again when your connection is stable.");
+      showRefreshStatus("Couldn't install the update. Please try again when your connection is stable.");
       refreshAppButton.disabled = false;
       refreshAppButton.classList.remove("is-refreshing");
       refreshAppButton.textContent = "↻ Check for updates";
@@ -96,15 +128,13 @@ if (refreshAppButton) {
   });
 }
 
+function getAppVersion() {
+  return document.querySelector(".app-version")?.textContent || "current release";
+}
+
 function showRefreshStatus(message) {
   const status = document.getElementById("update-status");
   if (status) status.textContent = message;
-}
-
-function reloadFreshApp() {
-  const url = new URL(window.location.href);
-  url.searchParams.set("liftio-refresh", String(Date.now()));
-  window.location.replace(url.toString());
 }
 
 function showPage(pageName) {

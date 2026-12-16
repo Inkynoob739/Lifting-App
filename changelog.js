@@ -1,6 +1,6 @@
 import { supabase, getSession } from "./cloud.js";
 
-const VERSION = "0.2.4.2"
+const VERSION = "0.2.4.3"
 const STORAGE_PREFIX = "liftioChangelogDismissed:";
 
 function wasDismissed(user) {
@@ -21,8 +21,8 @@ function showChangelog(user) {
     overlay.className = "changelog-overlay";
     overlay.innerHTML = `
       <section class="changelog-dialog" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
-        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.4.2</span></p>
-        <h2 id="changelog-title">Update checks, right where they belong.</h2>
+        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.4.3</span></p>
+        <h2 id="changelog-title">Update checks that only update when needed.</h2>
         <ul>
           <li>Added tactile feedback when completing sets on supported phones.</li>
           <li>Rest timers now preserve their actual remaining time when you leave and resume the app.</li>
@@ -30,6 +30,7 @@ function showChangelog(user) {
           <li>Added a celebratory finish with confetti, a cheerful fanfare, and extra haptic feedback when every set is complete.</li>
           
           <li>Moved the manual app update check into Settings for a cleaner home screen.</li>
+          <li>Fixed update checks so they only install and reload when a new service worker is actually discovered.</li>
           <li>Kept the same cache-refresh process, which does not clear your account or workout data.</li>
         </ul>
         <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>
