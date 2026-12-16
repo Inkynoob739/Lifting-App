@@ -1808,3 +1808,22 @@ body { padding-bottom: 112px; }
 #check-for-updates-button.is-refreshing { opacity: .75; }
 .update-status { min-height: 0; margin: 10px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
 .update-status:empty { display: none; }
+
+
+/* v0.2.5 custom LIFTIO navigation icon system */
+.ui-icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#home-button .ui-icon,
+#settings-button .ui-icon { width: 21px; height: 21px; }
+.nav-icon { display: block; width: 23px; height: 23px; font-size: initial; }
+.nav-workout-icon .ui-icon { width: 29px; height: 29px; }
+.nav-button.active .nav-icon { stroke-width: 2.25; }
+.nav-workout-icon { color: #07111f; }
