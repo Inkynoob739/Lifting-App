@@ -57,7 +57,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   }
 
   function openSetup(){
-    if (readPersistedSession()?.status === "saved") return;
+    if (readPersistedSession()) return;
     stopTimers();
     session=null;
     startedAt=0;
