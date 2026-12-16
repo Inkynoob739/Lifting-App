@@ -55,7 +55,7 @@ function showChangelog(user) {
 
 export async function initializeChangelog() {
   try {
-    const { data: { session } } = await getSession();
+    const session = await getSession();
     showChangelog(session?.user || null);
   } catch (error) {
     console.warn("Could not load account changelog state:", error);
