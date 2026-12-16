@@ -172,7 +172,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       list.appendChild(card);
     });
     const finishButton=content.querySelector("[data-finish]");
-    finishButton.addEventListener("click",()=>finishSession(false));
+    finishButton.addEventListener("click",()=>finishSession(false,true));
     const finishHapticLabel=document.createElement("label");
     finishHapticLabel.htmlFor="liftio-haptic-switch";
     finishHapticLabel.className="guided-haptic-label";
@@ -238,8 +238,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     updateRestClock();
   }
   function showMessage(message){let el=overlay.querySelector("[data-inline-message]");if(!el){el=document.createElement("p");el.dataset.inlineMessage="true";el.className="guided-muted";overlay.querySelector("[data-content]").prepend(el);}el.textContent=message;}
-  function finishSession(complete){
-    if(complete) celebrateWorkout();
+  function finishSession(complete, celebrate = complete){
     stopTimers();restScreen.classList.remove("active");countdown.classList.remove("active");overlay.classList.remove("active");
     const exercises=session.exercises.map(e=>({name:e.name,sets:e.sets.filter(s=>s.completed).map(s=>({weight:Number(s.weight)||0,reps:Number(s.reps)||1}))})).filter(e=>e.sets.length);
     const durationSeconds=elapsed();
@@ -250,6 +249,8 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       completeScreen.querySelector("[data-done]").addEventListener("click",()=>{completeScreen.classList.remove("active");session=null;clearPersistedSession();});
       return;
     }
+
+    if(celebrate) celebrateWorkout(complete);
 
     completeScreen.innerHTML=`
       <div class="guided-feedback-wrap">

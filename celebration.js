@@ -1,6 +1,6 @@
 const CONFETTI_COLORS = ["#60a5fa", "#34d399", "#fbbf24", "#f472b6", "#a78bfa", "#fb923c", "#f8fafc"];
 
-export function celebrateWorkout() {
+export function celebrateWorkout(isFullyComplete = true) {
   playFanfare();
   try {
     if (typeof navigator.vibrate === "function") navigator.vibrate([45, 35, 65, 35, 110]);
@@ -16,8 +16,8 @@ export function celebrateWorkout() {
   layer.innerHTML = `
     <div class="workout-celebration-copy">
       <span class="celebration-emoji" aria-hidden="true">🏆</span>
-      <h2>WORKOUT COMPLETE!</h2>
-      <p>Great work. You showed up and got it done.</p>
+      <h2>${isFullyComplete ? "WORKOUT COMPLETE!" : "SESSION WRAPPED UP!"}</h2>
+      <p>${isFullyComplete ? "Great work. You showed up and got it done." : "Nice work putting in the effort today."}</p>
     </div>`;
 
   for (let i = 0; i < 54; i++) {
