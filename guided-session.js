@@ -66,7 +66,7 @@ export function initializeGuidedWorkout() {
     const id=setInterval(()=>{n--;if(n<=0){clearInterval(id);countdown.classList.remove("active");startSession();}else display.textContent=n;},800);
   }
 
-  function startSession(){startedAt=Date.now();timerInterval=setInterval(updateClock,1000);renderSession();}
+  function startSession(){overlay.classList.add("active");startedAt=Date.now();timerInterval=setInterval(updateClock,1000);renderSession();}
   function updateClock(){const el=overlay?.querySelector("[data-clock]");if(el)el.textContent=formatTime(elapsed());}
 
   function renderSession(){
