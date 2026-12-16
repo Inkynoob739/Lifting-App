@@ -52,6 +52,8 @@ function showPage(pageName) {
 
 document.addEventListener("workouts-updated", refreshWorkoutViews);
 document.addEventListener("cloud-workouts-loaded", refreshWorkoutViews);
+document.addEventListener("guided-session-saved", updateSavedWorkoutHomeCard);
+document.addEventListener("guided-session-discarded", updateSavedWorkoutHomeCard);
 
 function refreshWorkoutViews() {
   renderHistory();

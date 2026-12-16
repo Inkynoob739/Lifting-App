@@ -269,6 +269,8 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   function exitSession(){
     if(!session){overlay.classList.remove("active");return;}
     stopTimers();
+    elapsedBeforePause=elapsed();
+    startedAt=0;
     restScreen.classList.remove("active");
     countdown.classList.remove("active");
     completeScreen.classList.remove("active");
