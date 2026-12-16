@@ -301,5 +301,25 @@ function updateSavedWorkoutHomeCard() {
   card.querySelector("[data-discard-saved]").addEventListener("click", () => {
     openGuidedWorkout.discardSavedSession();
     updateSavedWorkoutHomeCard();
+    showSavedWorkoutDiscardToast();
   });
+}
+
+
+function showSavedWorkoutDiscardToast() {
+  let toast = document.getElementById("saved-workout-discard-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "saved-workout-discard-toast";
+    toast.className = "app-toast app-toast-warning";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    document.body.appendChild(toast);
+  }
+  toast.textContent = "Saved workout discarded.";
+  toast.classList.remove("show");
+  void toast.offsetWidth;
+  toast.classList.add("show");
+  clearTimeout(toast.timeout);
+  toast.timeout = window.setTimeout(() => toast.classList.remove("show"), 3000);
 }

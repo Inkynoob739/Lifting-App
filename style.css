@@ -1903,3 +1903,21 @@ body { padding-bottom: 112px; }
   .edit-dialog { padding:13px; border-radius:14px; }
   .edit-dialog-overlay { align-items:flex-start; }
 }
+
+
+/* v0.2.7.2 saved-workout warning toast and discard button contrast */
+.app-toast-warning {
+  background: rgba(120, 82, 14, .96);
+  border: 1px solid rgba(250, 204, 21, .55);
+  color: #fde68a;
+}
+.guided-exit-actions .guided-discard {
+  background: var(--surface-light);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.guided-exit-actions .guided-discard:hover {
+  background: var(--surface);
+  border-color: var(--accent);
+  color: var(--text);
+}
