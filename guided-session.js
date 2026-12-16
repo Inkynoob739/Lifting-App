@@ -330,7 +330,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
         <div class="guided-completion-mark" aria-hidden="true">🏆</div>
         <h2>${complete?"Workout complete":"Session saved"}</h2>
         <div class="guided-total">${formatTime(durationSeconds)}</div>
-        <p class="guided-muted">${doneSets()} sets completed across ${exercises.length} exercises.</p>
+        <p class="guided-muted">${doneSets()} sets completed across ${exercises.length} exercises.${exercises.some(e=>e.type==="cardio") ? " Cardio: " + exercises.filter(e=>e.type==="cardio").map(e=>e.name+" · "+e.durationMinutes+" min").join(", ") + "." : ""}</p>
         <div class="workout-feedback guided-feedback">
           <h3>How did this workout feel?</h3>
           <div class="difficulty-container">
