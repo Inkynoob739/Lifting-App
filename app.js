@@ -76,7 +76,6 @@ renderHistory();
 renderHome();
 initializeAuth();
 if (openGuidedWorkout.shouldPromptForRecovery()) maybeShowRecoveryPrompt();
-if (openGuidedWorkout.shouldPromptForRecovery()) maybeShowRecoveryPrompt();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
