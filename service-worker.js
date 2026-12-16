@@ -1,11 +1,11 @@
-const CACHE_NAME = "liftio-v0.2.6";
+const CACHE_NAME = "liftio-v0.2.7";
 const SUPABASE_MODULE = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const APP_SHELL = [
-  "./", "./index.html", "./style.css?v=0.2.6", "./manifest.json?v=0.2.6",
-  "./app.js?v=0.2.6", "./changelog.js", "./celebration.js", "./workout.js", "./guided-session.js", "./home.js",
+  "./", "./index.html", "./style.css?v=0.2.7", "./manifest.json?v=0.2.7",
+  "./app.js?v=0.2.7", "./changelog.js", "./celebration.js", "./workout.js", "./guided-session.js", "./home.js",
   "./history.js", "./progress.js", "./calendar.js", "./nutrition.js",
   "./storage.js", "./records.js", "./backup.js", "./auth.js", "./cloud.js",
-  "./icons/favicon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/ui-icons.svg?v=0.2.6"
+  "./icons/favicon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/ui-icons.svg?v=0.2.7"
 ];
 self.addEventListener("message", event => { if (event.data?.type === "SKIP_WAITING") self.skipWaiting(); });
 self.addEventListener("install", event => {

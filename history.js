@@ -534,7 +534,13 @@ function saveEditedWorkout(event) {
 export function renderHistory() {
   const container = document.getElementById("history-list");
   const allWorkouts = getSavedWorkouts();
-  const workouts = allWorkouts.slice().reverse();
+  const workouts = allWorkouts.map((workout, index) => ({ workout, index }))
+    .sort((a, b) => {
+      const dateA = new Date(a.workout.date || a.workout.completedAt || 0).getTime();
+      const dateB = new Date(b.workout.date || b.workout.completedAt || 0).getTime();
+      if (dateA !== dateB) return dateB - dateA;
+      return new Date(b.workout.completedAt || b.workout.date || 0) - new Date(a.workout.completedAt || a.workout.date || 0);
+    });
   const { workoutPRs } = getPersonalRecordData(allWorkouts);
 
   container.innerHTML = "";
@@ -548,9 +554,8 @@ export function renderHistory() {
     return;
   }
 
-  workouts.forEach((workout, displayIndex) => {
-    const workoutIndex = allWorkouts.length - 1 - displayIndex;
-    const date = new Date(workout.completedAt || workout.date);
+  workouts.forEach(({ workout, index: workoutIndex }) => {
+    const date = new Date(workout.date || workout.completedAt);
     const exerciseCount = workout.exercises.length;
 
     const setCount = workout.exercises.reduce(
@@ -646,9 +651,9 @@ if (personalRecords.length > 0) {
 
     workout.exercises.forEach(exercise => {
       const detail = document.createElement("p");
-      detail.textContent =
-        `${exercise.name}: ` +
-        exercise.sets.map(set => `${set.weight} lb × ${set.reps}`).join(", ");
+      detail.textContent = exercise.type === "cardio"
+        ? `${exercise.name}: ${exercise.durationMinutes} min`
+        : `${exercise.name}: ` + exercise.sets.map(set => `${set.weight} lb × ${set.reps}`).join(", ");
 
       card.appendChild(detail);
     });

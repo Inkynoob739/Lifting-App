@@ -222,7 +222,7 @@ function addExerciseCard(exerciseName, container, savedExercise = null) {
     <button class="add-set">+ Add Set</button>
   `;
 
-  const previous = getPreviousExerciseSession(exerciseName);
+  const previous = localStorage.getItem("liftioRecommendExercises") === "false" ? null : getPreviousExerciseSession(exerciseName);
   const previousContainer = card.querySelector(".previous-session");
 
   if (previous) {

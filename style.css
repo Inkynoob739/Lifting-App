@@ -1857,3 +1857,27 @@ body { padding-bottom: 112px; }
 .nav-workout-icon .ui-icon { width: 29px; height: 29px; }
 .nav-button.active .nav-icon { stroke-width: 2.25; }
 .nav-workout-icon { color: #07111f; }
+
+
+/* v0.2.7 settings and workout refinements */
+.settings-category { margin:18px 0; padding:16px; background:var(--surface); border:1px solid var(--border); border-radius:13px; }
+.settings-category > h3 { margin:0 0 12px; font-size:15px; }
+.settings-category > p { margin:0 0 12px; }
+.setting-row { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.setting-row span { display:flex; flex-direction:column; gap:5px; }
+.setting-row strong { font-size:13px; }
+.setting-row small { color:var(--muted); font-size:11px; line-height:1.45; }
+.setting-row input { width:20px; height:20px; accent-color:var(--accent); flex-shrink:0; }
+#settings-data .data-management { margin:0; padding:0; border:0; background:transparent; }
+#settings-data .data-management h2 { display:none; }
+.history-card-header { display:flex; align-items:center; gap:9px; }
+.history-card-header > h3 { margin:0; }
+.history-card-header .pr-badge { display:inline-flex; align-items:center; justify-content:center; align-self:center; line-height:1; min-height:22px; padding:4px 9px; }
+.guided-rest-settings { display:flex; flex-direction:column; gap:8px; margin:10px 0 4px; }
+.guided-rest-settings[hidden] { display:none; }
+.guided-rest-enabled { display:flex; align-items:center; gap:8px; }
+.guided-rest-enabled input { accent-color:var(--accent); }
+.guided-recommendation { margin:4px 0 12px; padding:9px 10px; border:1px solid #263449; border-radius:8px; background:#101925; color:var(--accent); font-size:11px; line-height:1.5; }
+.guided-exercise-body select, .guided-exercise-body input[data-cardio-duration] { width:100%; margin:7px 0 10px; padding:11px; border-radius:8px; border:1px solid var(--border); background:var(--surface-light); color:var(--text); }
+.guided-exercise-body label { display:block; margin-top:10px; }
+.guided-exercise-body [data-cardio-save] { margin-top:8px; }

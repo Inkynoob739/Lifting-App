@@ -1,6 +1,6 @@
 import { supabase, getSession } from "./cloud.js";
 
-const VERSION = "0.2.6"
+const VERSION = "0.2.7"
 const STORAGE_PREFIX = "liftioChangelogDismissed:";
 
 function wasDismissed(user) {
@@ -21,14 +21,15 @@ function showChangelog(user) {
     overlay.className = "changelog-overlay";
     overlay.innerHTML = `
       <section class="changelog-dialog" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
-        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.6</span></p>
-        <h2 id="changelog-title">A cleaner workout finish.</h2>
+        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.7</span></p>
+        <h2 id="changelog-title">A smoother workout experience.</h2>
         <ul>
-          <li>Replaced the platform-dependent streak emoji with a custom LIFTIO SVG icon.</li>
-          <li>Combined guided workout celebration, elapsed time, and feedback into one completion screen.</li>
-          <li>Removed the extra post-save confirmation screen; saving now closes the session with a brief confirmation.</li>
-          <li>Improved the iOS set-completion haptic interaction and reset behavior between sets and sessions.</li>
-          <li>Manual workout saves now return to the home screen.</li>
+          <li>History is now sorted by the workout date, including manually entered sessions.</li>
+          <li>Reorganized Settings into General, Data, and Updates.</li>
+          <li>Made guided-workout break timers optional and configurable.</li>
+          <li>Improved set progression so completing a set keeps the active exercise in focus.</li>
+          <li>Added optional cardio entries for treadmill, elliptical, and step climber, with duration saved to workout history.</li>
+          <li>Added previous-session weight and rep suggestions, with a setting to turn recommendations off.</li>
         </ul>
         <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>
       </section>`;

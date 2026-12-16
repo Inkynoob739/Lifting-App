@@ -128,6 +128,12 @@ if (refreshAppButton) {
   });
 }
 
+const recommendationSetting = document.getElementById("recommendations-setting");
+if (recommendationSetting) {
+  recommendationSetting.checked = localStorage.getItem("liftioRecommendExercises") !== "false";
+  recommendationSetting.addEventListener("change", () => localStorage.setItem("liftioRecommendExercises", String(recommendationSetting.checked)));
+}
+
 function getAppVersion() {
   return document.querySelector(".app-version")?.textContent || "current release";
 }

@@ -32,7 +32,7 @@ function showToast(message) {
 }
 
 export function addDataManagement() {
-  const settings = document.getElementById("settings-section");
+  const settings = document.getElementById("settings-data") || document.getElementById("settings-section");
 
   if (!settings || document.getElementById("data-management")) return;
 

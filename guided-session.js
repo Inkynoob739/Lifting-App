@@ -40,8 +40,8 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   const todayWorkout=()=>schedule[new Date().getDay()];
   const formatTime=seconds=>{const s=Math.max(0,Math.floor(seconds));return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;};
   const elapsed=()=>elapsedBeforePause+(startedAt?Math.floor((Date.now()-startedAt)/1000):0);
-  const allSets=()=>session.exercises.reduce((n,e)=>n+e.sets.length,0);
-  const doneSets=()=>session.exercises.reduce((n,e)=>n+e.sets.filter(s=>s.completed).length,0);
+  const allSets=()=>session.exercises.reduce((n,e)=>n+(e.type==="cardio"?0:e.sets.length),0);
+  const doneSets=()=>session.exercises.reduce((n,e)=>n+(e.type==="cardio"?0:e.sets.filter(s=>s.completed).length),0);
   const stopTimers=()=>{clearInterval(timerInterval);clearInterval(restInterval);timerInterval=null;restInterval=null;};
 
   function ensureUI(){
@@ -94,10 +94,22 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       <div class="guided-panel"><form class="guided-form" data-setup>
         <label for="guided-workout-choice">Workout</label><select id="guided-workout-choice" name="workout">${options}<option value="cardio">Cardio / Other</option></select>
         <label for="guided-time-choice">Available time</label><select id="guided-time-choice" name="time"><option value="30">30 minutes</option><option value="45" selected>45 minutes</option><option value="60">60 minutes</option><option value="75">75 minutes</option><option value="90">90 minutes</option></select>
-        <label for="guided-rest-choice">Rest between sets</label><select id="guided-rest-choice" name="rest"><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="40">40 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="120">2 minutes</option></select>
+        <button type="button" class="guided-secondary guided-rest-toggle" data-rest-toggle>+ Set Break Timer</button>
+        <div class="guided-rest-settings" data-rest-settings hidden>
+          <label class="guided-rest-enabled"><input type="checkbox" name="restEnabled"> Enable break timer</label>
+          <label for="guided-rest-choice">Break duration</label>
+          <select id="guided-rest-choice" name="rest"><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="40">40 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="120">2 minutes</option></select>
+        </div>
         <button class="guided-primary" type="submit">Start Workout</button>
       </form><button type="button" class="guided-secondary guided-manual-entry" data-manual-entry>Log a Completed Workout</button></div><p class="guided-muted">Available time is a planning target, not a cutoff. You can finish at your own pace.</p>`;
     overlay.classList.add("active");
+    const restToggle = overlay.querySelector("[data-rest-toggle]");
+    const restSettings = overlay.querySelector("[data-rest-settings]");
+    restToggle.addEventListener("click", () => {
+      restSettings.hidden = !restSettings.hidden;
+      if (!restSettings.hidden) restSettings.querySelector('[name="restEnabled"]').checked = true;
+      restToggle.textContent = restSettings.hidden ? "+ Set Break Timer" : "− Hide Break Timer";
+    });
     overlay.querySelector("[data-manual-entry]").addEventListener("click",()=>{
       const choices=Object.entries(schedule).filter(([,w])=>w.exercises.length);
       const choiceMarkup=choices.map(([day,w])=>`<button type="button" class="guided-secondary guided-manual-choice" data-manual-workout="${day}">${w.name}</button>`).join("");
@@ -118,7 +130,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     overlay.querySelector("[data-setup]").addEventListener("submit",e=>{
       e.preventDefault();const data=new FormData(e.currentTarget);const choice=data.get("workout");
       const workout=choice==="cardio"?{name:"Cardio / Other",exercises:["Cardio Session"]}:schedule[Number(choice)];
-      session={name:workout.name,date:new Date().toISOString(),dateKey:getLocalDateKey(),restSeconds:Number(data.get("rest")),timeLimit:Number(data.get("time")),exercises:workout.exercises.map(name=>({name,sets:Array.from({length:3},()=>({weight:"",reps:"",completed:false}))}))};
+      session={name:workout.name,date:new Date().toISOString(),dateKey:getLocalDateKey(),restSeconds:data.get("restEnabled")==="on"?Number(data.get("rest")):0,timeLimit:Number(data.get("time")),exercises:workout.exercises.map(name=>({name,sets:Array.from({length:3},()=>({weight:"",reps:"",completed:false}))}))};
       timeLimit=session.timeLimit;activeExercise=0;activeSet=0;elapsedBeforePause=0;startedAt=0;persistenceStatus="interrupted";
       if(choice==="cardio"){session.exercises=[{name:"Cardio Session",sets:[{weight:"0",reps:"1",completed:false}]}];}
       persistSession();
@@ -135,6 +147,17 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   function startSession(){overlay.classList.add("active");startedAt=Date.now();timerInterval=setInterval(()=>{updateClock();persistSession();},1000);renderSession();persistSession();}
   function updateClock(){const el=overlay?.querySelector("[data-clock]");if(el)el.textContent=formatTime(elapsed());}
 
+  function getExerciseRecommendation(exerciseName) {
+    if (localStorage.getItem("liftioRecommendExercises") === "false") return null;
+    const workouts = getSavedWorkouts().slice().sort((a,b) =>
+      new Date(b.date || b.completedAt || 0) - new Date(a.date || a.completedAt || 0));
+    for (const workout of workouts) {
+      const match = (workout.exercises || []).find(item => item.name === exerciseName && item.type !== "cardio" && item.sets?.length);
+      if (match) return { sets: match.sets };
+    }
+    return null;
+  }
+
   function renderSession(){
     const content=overlay.querySelector("[data-content]");
     const current=session.exercises[activeExercise];
@@ -143,17 +166,44 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       <div class="guided-stats"><span>Set ${done+1} of ${total}</span><span>${done} completed</span><span>${session.timeLimit} min target</span></div>
       <div class="guided-progress"><span style="width:${total?done/total*100:0}%"></span></div>
       <div data-exercises></div>
-      <div class="guided-panel"><div class="guided-label">SESSION CONTROLS</div><p class="guided-muted">Your timer includes both lifting and rest periods.</p><button class="guided-primary" data-finish>Finish Workout</button></div>`;
+      <div class="guided-panel"><div class="guided-label">SESSION CONTROLS</div><p class="guided-muted">Your timer includes both lifting and rest periods.</p><button class="guided-secondary" data-add-cardio>+ Add Cardio</button><button class="guided-primary" data-finish>Finish Workout</button></div>`;
     const list=content.querySelector("[data-exercises]");
     session.exercises.forEach((exercise,i)=>{
       const card=document.createElement("div");card.className="guided-exercise"+(i===activeExercise?" guided-current":"");
       const expanded=i===activeExercise;
-      card.innerHTML=`<div class="guided-exercise-head" role="button" tabindex="0"><div><h3>${exercise.name}</h3><small>${exercise.sets.filter(s=>s.completed).length}/${exercise.sets.length} sets complete</small></div><span>${expanded?"−":"+"}</span></div>${expanded?'<div class="guided-exercise-body"><div class="guided-label">WEIGHT (LB) · REPS</div><div data-sets></div></div>':""}`;
-      if(expanded){
+      if (exercise.type === "cardio") {
+        card.innerHTML = `<div class="guided-exercise-head" role="button" tabindex="0"><div><h3>Cardio</h3><small>${exercise.completed ? "Completed" : "Optional cardio entry"}</small></div><span>${expanded?"−":"+"}</span></div>${expanded?'<div class="guided-exercise-body"><label class="guided-label">EQUIPMENT</label><select data-cardio-equipment><option>Treadmill</option><option>Elliptical</option><option>Step Climber</option></select><label class="guided-label" for="cardio-duration">DURATION (MINUTES)</label><input id="cardio-duration" data-cardio-duration type="number" min="1" max="600" step="1" value="${exercise.durationMinutes || ""}" placeholder="10"><button class="guided-primary" data-cardio-save>${exercise.completed ? "Update Cardio" : "Save Cardio"}</button></div>':""}`;
+        if (expanded) {
+          const equipment = card.querySelector("[data-cardio-equipment]");
+          const duration = card.querySelector("[data-cardio-duration]");
+          equipment.value = exercise.equipment || "Treadmill";
+          card.querySelector("[data-cardio-save]").addEventListener("click", () => {
+            const minutes = Number(duration.value);
+            if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) { showMessage("Enter a cardio duration between 1 and 600 minutes."); return; }
+            exercise.equipment = equipment.value;
+            exercise.name = equipment.value;
+            exercise.durationMinutes = minutes;
+            exercise.completed = true;
+            persistSession();
+            renderSession();
+          });
+        }
+      } else {
+        card.innerHTML=`<div class="guided-exercise-head" role="button" tabindex="0"><div><h3>${exercise.name}</h3><small>${exercise.sets.filter(s=>s.completed).length}/${exercise.sets.length} sets complete</small></div><span>${expanded?"−":"+"}</span></div>${expanded?'<div class="guided-exercise-body"><div class="guided-label">WEIGHT (LB) · REPS</div><div data-sets></div></div>':""}`;
+      }
+      if(expanded && exercise.type !== "cardio"){
+        const recommendation = getExerciseRecommendation(exercise.name);
         const rows=card.querySelector("[data-sets]");
+        if (recommendation) {
+          const previous = document.createElement("div");
+          previous.className = "guided-recommendation";
+          previous.textContent = "LAST SESSION · " + recommendation.sets.map(s => `${s.weight} lb × ${s.reps}`).join(" · ");
+          rows.before(previous);
+        }
         exercise.sets.forEach((set,j)=>{
           const row=document.createElement("div");row.className="guided-set-row"+(set.completed?" done":"");
-          row.innerHTML=`<span>Set ${j+1}</span><input type="number" min="0" step="0.5" placeholder="Weight" aria-label="Weight for set ${j+1}" value="${set.weight}"><input type="number" min="1" step="1" placeholder="Reps" aria-label="Reps for set ${j+1}" value="${set.reps}">`;
+          const suggested = recommendation?.sets?.[j] || recommendation?.sets?.[recommendation.sets.length - 1];
+          row.innerHTML=`<span>Set ${j+1}</span><input type="number" min="0" step="0.5" placeholder="${suggested?.weight ?? "Weight"}" aria-label="Weight for set ${j+1}" value="${set.weight}"><input type="number" min="1" step="1" placeholder="${suggested?.reps ?? "Reps"}" aria-label="Reps for set ${j+1}" value="${set.reps}">`;
           const inputs=row.querySelectorAll("input");
           inputs[0].addEventListener("input",()=>{set.weight=inputs[0].value;persistSession();});
           inputs[1].addEventListener("input",()=>{set.reps=inputs[1].value;persistSession();});
@@ -176,9 +226,16 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
         });
       }
       const head=card.querySelector(".guided-exercise-head");
-      const toggle=()=>{if(i!==activeExercise){activeExercise=i;activeSet=exercise.sets.findIndex(s=>!s.completed);if(activeSet<0)activeSet=0;renderSession();}};
+      const toggle=()=>{if(i!==activeExercise){activeExercise=i;activeSet=exercise.type==="cardio"?0:exercise.sets.findIndex(s=>!s.completed);if(activeSet<0)activeSet=0;renderSession();}};
       head.addEventListener("click",toggle);head.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();}});
       list.appendChild(card);
+    });
+    content.querySelector("[data-add-cardio]").addEventListener("click", () => {
+      session.exercises.push({type:"cardio",name:"Cardio",equipment:"Treadmill",durationMinutes:0,completed:false});
+      activeExercise=session.exercises.length-1;
+      activeSet=0;
+      persistSession();
+      renderSession();
     });
     const finishButton=content.querySelector("[data-finish]");
     finishButton.addEventListener("click",()=>finishSession(false,true));
@@ -194,16 +251,26 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     const inputs=row.querySelectorAll("input");const weight=inputs[0].value.trim();const reps=inputs[1].value.trim();
     if(!weight||!reps||!Number.isFinite(Number(weight))||!Number.isFinite(Number(reps))||Number(weight)<0||Number(reps)<=0||!Number.isInteger(Number(reps))){showMessage("Enter a valid weight and rep count.");return;}
     session.exercises[exerciseIndex].sets[setIndex]={weight:Number(weight),reps:Number(reps),completed:true};
-    activeExercise=exerciseIndex;activeSet=setIndex+1;
-    persistSession();
-    const next=nextIncomplete();
-    if(!next){finishSession(true);return;}
-    activeExercise=next.exercise;activeSet=next.set;
+    activeExercise=exerciseIndex;
+    activeSet=session.exercises[exerciseIndex].sets.findIndex((s,index)=>index>setIndex&&!s.completed);
+    if(activeSet<0) {
+      const next=nextIncomplete(exerciseIndex+1);
+      if(!next) {
+        const pendingCardio=session.exercises.findIndex((item,index)=>index>exerciseIndex && item.type==="cardio" && !item.completed);
+        if(pendingCardio>=0){activeExercise=pendingCardio;activeSet=0;persistSession();renderSession();return;}
+        finishSession(true);return;
+      }
+      activeExercise=next.exercise;activeSet=next.set;
+    }
     persistSession();
     renderSession();startRest();
   }
-  function nextIncomplete(){
-    for(let i=0;i<session.exercises.length;i++)for(let j=0;j<session.exercises[i].sets.length;j++)if(!session.exercises[i].sets[j].completed)return {exercise:i,set:j};
+  function nextIncomplete(startIndex=0){
+    for(let i=startIndex;i<session.exercises.length;i++) {
+      const exercise=session.exercises[i];
+      if(exercise.type==="cardio") continue;
+      for(let j=0;j<exercise.sets.length;j++) if(!exercise.sets[j].completed) return {exercise:i,set:j};
+    }
     return null;
   }
   function startRest(initialRemaining=session.restSeconds, initiallyPaused=false){
@@ -245,7 +312,9 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   function showMessage(message){let el=overlay.querySelector("[data-inline-message]");if(!el){el=document.createElement("p");el.dataset.inlineMessage="true";el.className="guided-muted";overlay.querySelector("[data-content]").prepend(el);}el.textContent=message;}
   function finishSession(complete, celebrate = complete){
     stopTimers();restScreen.classList.remove("active");countdown.classList.remove("active");overlay.classList.remove("active");
-    const exercises=session.exercises.map(e=>({name:e.name,sets:e.sets.filter(s=>s.completed).map(s=>({weight:Number(s.weight)||0,reps:Number(s.reps)||1}))})).filter(e=>e.sets.length);
+    const exercises=session.exercises.map(e=>e.type==="cardio"
+      ? (e.completed && e.durationMinutes>0 ? {name:e.name,type:"cardio",equipment:e.equipment,durationMinutes:e.durationMinutes,sets:[]} : null)
+      : ({name:e.name,sets:e.sets.filter(s=>s.completed).map(s=>({weight:Number(s.weight)||0,reps:Number(s.reps)||1}))})).filter(e=>e && (e.type==="cardio" || e.sets.length));
     const durationSeconds=elapsed();
     if(!exercises.length){
       clearPersistedSession();

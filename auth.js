@@ -110,7 +110,7 @@ export async function initializeAuth() {
   const panel = document.createElement("section");
   panel.id = "account-panel";
   panel.className = "account-panel";
-  settings.appendChild(panel);
+  (document.getElementById("settings-general") || settings).appendChild(panel);
 
   initializeCloudSync();
 
