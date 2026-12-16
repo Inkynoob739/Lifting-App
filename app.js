@@ -35,7 +35,7 @@ document.getElementById("home-button").addEventListener("click", () => {
 });
 
 // Keep the app's code version aligned with index.html and the active service worker.
-const APP_VERSION = "0.2.8";
+const APP_VERSION = "0.2.8.1";
 
 // Manual update check. The active worker must confirm its version before we report success.
 const refreshAppButton = document.getElementById("check-for-updates-button");
