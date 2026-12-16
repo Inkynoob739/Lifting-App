@@ -1678,3 +1678,15 @@ body { padding-bottom: 112px; }
 .guided-exit-actions { display: grid; gap: 10px; }
 .guided-exit-actions button { width: 100%; min-height: 46px; margin: 0; }
 .guided-exit-actions .guided-discard { color: #ff9292; border-color: rgba(255,100,100,.3); }
+
+.connection-status {
+  position: relative; z-index: 20; padding: 9px 16px; text-align: center;
+  font-size: 11px; line-height: 1.4; font-weight: 650;
+  background: rgba(234, 179, 8, .13); color: #facc15;
+  border-bottom: 1px solid rgba(234, 179, 8, .22);
+}
+.connection-status[data-state="syncing"] {
+  background: rgba(52, 120, 229, .13); color: #93c5fd;
+  border-bottom-color: rgba(52, 120, 229, .22);
+}
+.connection-status[hidden] { display: none; }

@@ -113,3 +113,27 @@ function maybeShowRecoveryPrompt() {
   }
   dialog.classList.add("active");
 }
+
+function initializeConnectionStatus() {
+  const banner = document.getElementById("connection-status");
+  if (!banner) return;
+  const update = () => {
+    if (!navigator.onLine) {
+      banner.textContent = "Offline · your changes are saved on this device and will sync when you're back online.";
+      banner.dataset.state = "offline";
+      banner.hidden = false;
+    } else if (banner.dataset.state === "offline") {
+      banner.textContent = "Connection restored · syncing your changes…";
+      banner.dataset.state = "syncing";
+      banner.hidden = false;
+      window.setTimeout(() => {
+        if (navigator.onLine && banner.dataset.state === "syncing") banner.hidden = true;
+      }, 3500);
+    } else {
+      banner.hidden = true;
+    }
+  };
+  window.addEventListener("online", update);
+  window.addEventListener("offline", update);
+  update();
+}
