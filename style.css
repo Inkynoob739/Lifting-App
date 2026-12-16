@@ -1343,8 +1343,9 @@ html.skip-splash #splash-screen {
 .streak-card { display: flex; align-items: center; gap: 18px; min-height: 142px; }
 .streak-flame {
   display: grid; place-items: center; flex: 0 0 82px; height: 82px; border-radius: 50%;
-  background: rgba(251, 146, 60, 0.13); border: 1px solid rgba(251, 146, 60, 0.25); font-size: 39px;
+  background: rgba(251, 146, 60, 0.13); border: 1px solid rgba(251, 146, 60, 0.25);
 }
+.streak-flame .streak-icon { display:block; width:43px; height:43px; color:#fb923c; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .streak-copy { min-width: 0; }
 .streak-copy .eyebrow { margin-bottom: 5px; }
 .streak-number { display: flex; align-items: baseline; gap: 7px; color: var(--text); }
@@ -1399,7 +1400,8 @@ body { padding-bottom: 112px; }
 .nav-workout.active .nav-workout-icon { background: #93c5fd; box-shadow: 0 0 0 2px var(--accent); }
 @media (max-width: 360px) {
   .streak-card { gap: 12px; padding: 16px; }
-  .streak-flame { flex-basis: 66px; height: 66px; font-size: 32px; }
+  .streak-flame { flex-basis: 66px; height: 66px; }
+  .streak-flame .streak-icon { width:36px; height:36px; }
   .nav-workout-icon { width: 56px; height: 56px; }
 }
 
@@ -1496,8 +1498,7 @@ body { padding-bottom: 112px; }
   animation: flame-glow 2.8s ease-in-out infinite;
   transform-origin: center bottom;
 }
-.streak-flame span {
-  display: inline-block;
+.streak-flame .streak-icon {
   animation: flame-flicker 1.7s ease-in-out infinite;
   transform-origin: center bottom;
 }
@@ -1519,7 +1520,7 @@ body { padding-bottom: 112px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .streak-flame,
-  .streak-flame span {
+  .streak-flame .streak-icon {
     animation: none;
   }
 }
@@ -1579,7 +1580,9 @@ body { padding-bottom: 112px; }
 
 /* Guided workout completion feedback */
 .guided-complete { overflow-y:auto; }
-.guided-feedback-wrap { width:100%; max-width:520px; margin:auto; text-align:left; }
+.guided-feedback-wrap { position:relative; z-index:1; width:100%; max-width:520px; margin:auto; text-align:left; }
+.guided-completion-mark { text-align:center; font-size:32px; line-height:1; margin:0 0 5px; animation:completion-mark-pop .45s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes completion-mark-pop { from { opacity:0; transform:scale(.65) translateY(7px); } to { opacity:1; transform:scale(1) translateY(0); } }
 .guided-feedback-wrap > .guided-label,
 .guided-feedback-wrap > h2,
 .guided-feedback-wrap > .guided-total,
@@ -1779,6 +1782,10 @@ body { padding-bottom: 112px; }
   border-radius: 2px; background: var(--confetti-color);
   opacity: 0; transform: translate3d(0,-20px,0) rotate(0deg);
   animation: workout-confetti-fall var(--confetti-duration) var(--confetti-delay) ease-in forwards;
+}
+ .workout-celebration-inline {
+  position:absolute; inset:0; z-index:0; display:block; overflow:hidden;
+  pointer-events:none; background:none; animation:none;
 }
 .workout-confetti:nth-child(3n) { width: 7px; height: 7px; border-radius: 50%; }
 .workout-confetti:nth-child(4n) { width: 5px; height: 17px; }

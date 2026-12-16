@@ -1,6 +1,6 @@
 import { supabase, getSession } from "./cloud.js";
 
-const VERSION = "0.2.5.2"
+const VERSION = "0.2.6"
 const STORAGE_PREFIX = "liftioChangelogDismissed:";
 
 function wasDismissed(user) {
@@ -21,12 +21,14 @@ function showChangelog(user) {
     overlay.className = "changelog-overlay";
     overlay.innerHTML = `
       <section class="changelog-dialog" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
-        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.5.2</span></p>
-        <h2 id="changelog-title">Polished navigation and feature icons.</h2>
+        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.6</span></p>
+        <h2 id="changelog-title">A cleaner workout finish.</h2>
         <ul>
-          <li>Refined the apple silhouette so it reads clearly as an apple rather than a tomato.</li>
-          <li>Redrew the History clock to remove the stray decorative mark.</li>
-          <li>Added matching custom SVG icons to the Calendar and Nutrition under-development screens.</li>
+          <li>Replaced the platform-dependent streak emoji with a custom LIFTIO SVG icon.</li>
+          <li>Combined guided workout celebration, elapsed time, and feedback into one completion screen.</li>
+          <li>Removed the extra post-save confirmation screen; saving now closes the session with a brief confirmation.</li>
+          <li>Improved the iOS set-completion haptic interaction and reset behavior between sets and sessions.</li>
+          <li>Manual workout saves now return to the home screen.</li>
         </ul>
         <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>
       </section>`;

@@ -574,4 +574,5 @@ function finishWorkout() {
   showToast(newPRs.length
     ? `New personal record${newPRs.length > 1 ? "s" : ""}! ${newPRs.length} achieved`
     : "Workout saved successfully");
+  document.getElementById("home-button")?.click();
 }

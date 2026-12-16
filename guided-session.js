@@ -64,6 +64,10 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       hapticSwitch.style.cssText = "position:fixed;left:-100px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;";
       document.body.appendChild(hapticSwitch);
     }
+    hapticSwitch.checked = false;
+    hapticSwitch.addEventListener("change", () => {
+      window.setTimeout(() => { hapticSwitch.checked = false; }, 100);
+    });
     overlay.querySelector("[data-close]").addEventListener("click",exitSession);
     restScreen.querySelector("[data-rest-skip]").addEventListener("click",endRest);
     restScreen.querySelector("[data-rest-pause]").addEventListener("click",togglePause);
@@ -155,7 +159,12 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
           inputs[1].addEventListener("input",()=>{set.reps=inputs[1].value;persistSession();});
           if(j===activeSet&&!set.completed){
             const btn=document.createElement("button");btn.className="guided-primary";btn.textContent="Complete Set";btn.style.gridColumn="2 / 4";
-            btn.addEventListener("click",()=>completeSet(i,j,row));
+            btn.addEventListener("click",()=>{
+              // Keep Android vibration inside the user gesture. Defer the DOM
+              // rerender so iOS can finish the associated native switch action.
+              try { if (typeof navigator.vibrate === "function") navigator.vibrate(18); } catch {}
+              window.setTimeout(() => completeSet(i,j,row), 0);
+            });
             const hapticLabel=document.createElement("label");
             hapticLabel.htmlFor="liftio-haptic-switch";
             hapticLabel.className="guided-haptic-label";
@@ -184,10 +193,6 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   function completeSet(exerciseIndex,setIndex,row){
     const inputs=row.querySelectorAll("input");const weight=inputs[0].value.trim();const reps=inputs[1].value.trim();
     if(!weight||!reps||!Number.isFinite(Number(weight))||!Number.isFinite(Number(reps))||Number(weight)<0||Number(reps)<=0||!Number.isInteger(Number(reps))){showMessage("Enter a valid weight and rep count.");return;}
-    // Android browsers that support the Vibration API get a short pulse.
-    // On iOS, the real tap on the overlaid native switch label can trigger
-    // the system's switch haptic without relying on a scripted click.
-    try { if (typeof navigator.vibrate === "function") navigator.vibrate(18); } catch {}
     session.exercises[exerciseIndex].sets[setIndex]={weight:Number(weight),reps:Number(reps),completed:true};
     activeExercise=exerciseIndex;activeSet=setIndex+1;
     persistSession();
@@ -250,11 +255,10 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       return;
     }
 
-    if(celebrate) celebrateWorkout(complete);
-
     completeScreen.innerHTML=`
       <div class="guided-feedback-wrap">
-        <div class="guided-label">WORKOUT FEEDBACK</div>
+        <div class="guided-label">SESSION COMPLETE</div>
+        <div class="guided-completion-mark" aria-hidden="true">🏆</div>
         <h2>${complete?"Workout complete":"Session saved"}</h2>
         <div class="guided-total">${formatTime(durationSeconds)}</div>
         <p class="guided-muted">${doneSets()} sets completed across ${exercises.length} exercises.</p>
@@ -274,6 +278,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
         <p class="guided-muted">Difficulty and notes are optional.</p>
       </div>`;
     completeScreen.classList.add("active");
+    if(celebrate) celebrateWorkout(complete, completeScreen);
 
     const slider=completeScreen.querySelector("#guided-difficulty");
     const valueDisplay=completeScreen.querySelector("#guided-difficulty-value");
@@ -297,14 +302,12 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       const prs=workoutPRs.get(workout.id)||[];
       saveWorkouts(updated);clearDraft();clearPersistedSession();
       document.dispatchEvent(new Event("workouts-updated"));
-      completeScreen.innerHTML=`
-        <div class="guided-label">SESSION SAVED</div>
-        <h2>${complete?"Workout complete":"Session saved"}</h2>
-        <div class="guided-total">${formatTime(durationSeconds)}</div>
-        <p class="guided-muted">${doneSets()} sets saved across ${exercises.length} exercises.</p>
-        <p class="guided-muted">${prs.length?prs.length+" new personal record(s) detected.":"Your workout has been added to history and progress."}</p>
-        <button class="guided-primary guided-done-button" data-done>Done</button>`;
-      completeScreen.querySelector("[data-done]").addEventListener("click",()=>{completeScreen.classList.remove("active");session=null;});
+      completeScreen.classList.remove("active");
+      session=null;
+      showExitToast(prs.length
+        ? `Workout saved · ${prs.length} new personal record${prs.length===1?"":"s"}!`
+        : "Workout saved successfully.");
+      document.dispatchEvent(new Event("guided-session-saved"));
     });
   }
   function showExitToast(message){

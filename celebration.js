@@ -1,6 +1,6 @@
 const CONFETTI_COLORS = ["#60a5fa", "#34d399", "#fbbf24", "#f472b6", "#a78bfa", "#fb923c", "#f8fafc"];
 
-export function celebrateWorkout(isFullyComplete = true) {
+export function celebrateWorkout(isFullyComplete = true, container = null) {
   playFanfare();
   try {
     if (typeof navigator.vibrate === "function") navigator.vibrate([45, 35, 65, 35, 110]);
@@ -10,15 +10,19 @@ export function celebrateWorkout(isFullyComplete = true) {
   if (existing) existing.remove();
 
   const layer = document.createElement("div");
-  layer.className = "workout-celebration";
-  layer.setAttribute("role", "status");
-  layer.setAttribute("aria-live", "polite");
-  layer.innerHTML = `
-    <div class="workout-celebration-copy">
-      <span class="celebration-emoji" aria-hidden="true">🏆</span>
-      <h2>${isFullyComplete ? "WORKOUT COMPLETE!" : "SESSION WRAPPED UP!"}</h2>
-      <p>${isFullyComplete ? "Great work. You showed up and got it done." : "Nice work putting in the effort today."}</p>
-    </div>`;
+  const inline = !!container;
+  layer.className = inline ? "workout-celebration workout-celebration-inline" : "workout-celebration";
+  layer.setAttribute("aria-hidden", "true");
+  if (!inline) {
+    layer.setAttribute("role", "status");
+    layer.setAttribute("aria-live", "polite");
+    layer.innerHTML = `
+      <div class="workout-celebration-copy">
+        <span class="celebration-emoji" aria-hidden="true">🏆</span>
+        <h2>${isFullyComplete ? "WORKOUT COMPLETE!" : "SESSION WRAPPED UP!"}</h2>
+        <p>${isFullyComplete ? "Great work. You showed up and got it done." : "Nice work putting in the effort today."}</p>
+      </div>`;
+  }
 
   for (let i = 0; i < 54; i++) {
     const piece = document.createElement("span");
@@ -31,7 +35,7 @@ export function celebrateWorkout(isFullyComplete = true) {
     piece.style.setProperty("--confetti-spin", (Math.random() * 900 - 450) + "deg");
     layer.appendChild(piece);
   }
-  document.body.appendChild(layer);
+  (container || document.body).appendChild(layer);
   window.setTimeout(() => layer.remove(), 3200);
 }
 
