@@ -1791,19 +1791,20 @@ body { padding-bottom: 112px; }
 }
 
 
-/* v0.2.4.1 manual app update control */
-.header-actions { display: flex; align-items: center; gap: 8px; }
-#home-button, #settings-button, #refresh-app-button {
-  background: var(--surface); border: 1px solid var(--border); color: var(--text);
-  border-radius: 10px; min-width: 42px; min-height: 40px; padding: 7px 11px;
-  font-size: 19px; line-height: 1;
+
+
+/* Settings app update control */
+.settings-update-card {
+  margin: 22px 0;
+  padding: 17px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
 }
-#refresh-app-button { color: var(--accent); font-size: 23px; }
-#refresh-app-button:disabled { opacity: .55; cursor: wait; }
-#refresh-app-button.is-refreshing span { display: inline-block; animation: liftio-refresh-spin .8s linear infinite; }
-@keyframes liftio-refresh-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { #refresh-app-button.is-refreshing span { animation: none; } }
-
-
-/* Temporary v0.2.4.1 update verification marker */
-.update-test-marker { display: inline-block; vertical-align: middle; margin-left: 5px; padding: 4px 6px; border: 1px solid rgba(96,165,250,.55); border-radius: 6px; color: #93c5fd; font-size: 9px; letter-spacing: .08em; font-weight: 700; }
+.settings-update-copy h3 { margin: 0 0 6px; font-size: 15px; }
+.settings-update-copy p { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
+#check-for-updates-button { width: 100%; min-height: 44px; }
+#check-for-updates-button:disabled { opacity: .6; cursor: wait; }
+#check-for-updates-button.is-refreshing { opacity: .75; }
+.update-status { min-height: 0; margin: 10px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.update-status:empty { display: none; }

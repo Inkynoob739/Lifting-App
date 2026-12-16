@@ -36,7 +36,7 @@ document.getElementById("home-button").addEventListener("click", () => {
 
 // A manual update path for iOS Home Screen installations, which can retain
 // an older app-shell cache longer than a normal Safari tab.
-const refreshAppButton = document.getElementById("refresh-app-button");
+const refreshAppButton = document.getElementById("check-for-updates-button");
 if (refreshAppButton) {
   refreshAppButton.addEventListener("click", async () => {
     if (!navigator.onLine) {
@@ -45,6 +45,7 @@ if (refreshAppButton) {
     }
     refreshAppButton.disabled = true;
     refreshAppButton.classList.add("is-refreshing");
+    refreshAppButton.textContent = "Checking…";
     showRefreshStatus("Checking for LIFTIO updates…");
     try {
       const registration = "serviceWorker" in navigator
@@ -90,16 +91,14 @@ if (refreshAppButton) {
       showRefreshStatus("Couldn't check for updates. Please try again when your connection is stable.");
       refreshAppButton.disabled = false;
       refreshAppButton.classList.remove("is-refreshing");
+      refreshAppButton.textContent = "↻ Check for updates";
     }
   });
 }
 
 function showRefreshStatus(message) {
-  const banner = document.getElementById("connection-status");
-  if (!banner) return;
-  banner.textContent = message;
-  banner.dataset.state = "syncing";
-  banner.hidden = false;
+  const status = document.getElementById("update-status");
+  if (status) status.textContent = message;
 }
 
 function reloadFreshApp() {
