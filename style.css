@@ -1554,6 +1554,8 @@ body { padding-bottom: 112px; }
 .guided-timer { font-size:clamp(72px,20vw,112px); font-weight:900; letter-spacing:-.06em; margin:8px 0; font-variant-numeric:tabular-nums; }
 .guided-count-number { font-size:clamp(110px,30vw,170px); font-weight:900; }
 .guided-rest-screen button, .guided-complete button { min-width:150px; margin:8px; }
+.guided-rest-screen > div:last-of-type { width:100%; display:flex; justify-content:center; }
+.guided-rest-screen button { box-sizing:border-box; width:min(100%, 320px); margin:8px auto; display:block; }
 .guided-rest-screen .guided-secondary { background:transparent; }
 .guided-complete h2 { font-size:30px; }
 .guided-total { font-size:34px; font-weight:800; margin:10px 0; }
