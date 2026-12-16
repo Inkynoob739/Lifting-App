@@ -209,6 +209,17 @@ function createExerciseEditor(exercise = {}, originalIndex = null) {
 
   header.append(name, removeExercise);
 
+  if (exercise.type === "cardio") {
+    const durationLabel = document.createElement("label");
+    durationLabel.textContent = "Duration (minutes)";
+    const duration = createEditorInput("number", exercise.durationMinutes, "Minutes");
+    duration.className = "edit-cardio-duration";
+    duration.min = "1";
+    duration.step = "1";
+    card.append(header, durationLabel, duration);
+    return card;
+  }
+
   const setsContainer = document.createElement("div");
   setsContainer.className = "edit-sets-container";
 
@@ -425,6 +436,7 @@ function saveEditedWorkout(event) {
 
   const exercises = [];
   let totalSets = 0;
+  let cardioEntries = 0;
 
   for (const card of exerciseCards) {
     const exerciseName = card.querySelector(".edit-exercise-name")
@@ -440,6 +452,17 @@ function saveEditedWorkout(event) {
       originalExerciseIndex !== undefined
         ? originalWorkout.exercises[Number(originalExerciseIndex)]
         : {};
+
+    if (originalExercise.type === "cardio") {
+      const minutes = Number(card.querySelector(".edit-cardio-duration")?.value);
+      if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) {
+        error.textContent = "Cardio duration must be between 1 and 600 whole minutes.";
+        return;
+      }
+      exercises.push({ ...originalExercise, name: exerciseName, durationMinutes: minutes, sets: [] });
+      cardioEntries++;
+      continue;
+    }
 
     const setRows = [
       ...card.querySelectorAll(".edit-set-row")
@@ -496,8 +519,8 @@ function saveEditedWorkout(event) {
     });
   }
 
-  if (totalSets === 0) {
-    error.textContent = "Add at least one completed set.";
+  if (totalSets === 0 && cardioEntries === 0) {
+    error.textContent = "Add at least one completed set or cardio entry.";
     return;
   }
 
