@@ -328,6 +328,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     timerInterval=setInterval(()=>{updateClock();persistSession();},1000);
     if(restRemaining>0)startRest();
     persistSession();
+    document.dispatchEvent(new Event("guided-session-resumed"));
     return true;
   }
   openSetup.resumeSavedSession=resumeSavedSession;
