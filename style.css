@@ -217,7 +217,7 @@ main {
   right: 0;
 
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 5px;
 
   background: #111722;
@@ -1810,7 +1810,7 @@ body { padding-bottom: 112px; }
 .update-status:empty { display: none; }
 
 
-/* v0.2.5 custom LIFTIO navigation icon system */
+/* v0.2.5.1 custom LIFTIO navigation icon system */
 .ui-icon {
   display: block;
   width: 22px;
@@ -1823,7 +1823,19 @@ body { padding-bottom: 112px; }
 }
 #home-button .ui-icon,
 #settings-button .ui-icon { width: 21px; height: 21px; }
-.nav-icon { display: block; width: 23px; height: 23px; font-size: initial; }
+.nav-icon {
+  display: block;
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
+}
+/* The custom SVGs replace the old Unicode placeholder glyphs everywhere. */
+.nav-button::before { content: none !important; }
 .nav-workout-icon .ui-icon { width: 29px; height: 29px; }
 .nav-button.active .nav-icon { stroke-width: 2.25; }
 .nav-workout-icon { color: #07111f; }

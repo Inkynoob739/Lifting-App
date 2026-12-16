@@ -1,6 +1,6 @@
 import { supabase, getSession } from "./cloud.js";
 
-const VERSION = "0.2.5"
+const VERSION = "0.2.5.1"
 const STORAGE_PREFIX = "liftioChangelogDismissed:";
 
 function wasDismissed(user) {
@@ -21,12 +21,12 @@ function showChangelog(user) {
     overlay.className = "changelog-overlay";
     overlay.innerHTML = `
       <section class="changelog-dialog" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
-        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.5</span></p>
-        <h2 id="changelog-title">A more distinctive LIFTIO interface.</h2>
+        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.5.1</span></p>
+        <h2 id="changelog-title">A cleaner, corrected icon system.</h2>
         <ul>
-          <li>Introduced a custom, matching SVG icon set for Home, Settings, Workout, History, Progress, Calendar, and Nutrition.</li>
-          <li>Replaced text symbols and emoji in the main navigation with crisp, scalable icons.</li>
-          <li>Added a dedicated LIFTIO dumbbell mark for the central Workout action and a custom drumstick icon for Nutrition.</li>
+          <li>Refined the custom SVG icon set so every navigation icon renders as a crisp, outlined symbol.</li>
+          <li>Fixed SVG stroke and fill styling so icons inherit LIFTIO's active and inactive colors correctly.</li>
+          <li>Replaced the Nutrition drumstick with a distinctive LIFTIO apple icon and kept the Workout dumbbell mark.</li>
         </ul>
         <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>
       </section>`;
