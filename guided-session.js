@@ -449,7 +449,14 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
           <button type="button" class="guided-secondary" data-cancel-discard>Keep Workout</button>
           <button type="button" class="guided-primary guided-discard" data-confirm-discard>Discard Workout</button>
         </div>`;
-      overlay.querySelector("[data-cancel-discard]").addEventListener("click", () => exitSession());
+      overlay.querySelector("[data-cancel-discard]").addEventListener("click",()=>{
+        overlay.classList.add("active");
+        startedAt=Date.now();
+        timerInterval=setInterval(()=>{updateClock();persistSession();},1000);
+        renderSession();
+        if(restActive && restRemaining>0)startRest(restRemaining, paused);
+        else { restRemaining=0;restEndsAt=0;restActive=false;paused=false;restScreen.classList.remove("active");persistSession(); }
+      });
       overlay.querySelector("[data-confirm-discard]").addEventListener("click",()=>{
         clearPersistedSession();session=null;startedAt=0;elapsedBeforePause=0;restRemaining=0;restEndsAt=0;restActive=false;persistenceStatus="interrupted";
         overlay.classList.remove("active");suppressRecoveryPrompt=true;
