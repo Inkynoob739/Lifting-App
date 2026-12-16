@@ -1,6 +1,6 @@
 import { supabase, getSession } from "./cloud.js";
 
-const VERSION = "0.2.5.1"
+const VERSION = "0.2.5.2"
 const STORAGE_PREFIX = "liftioChangelogDismissed:";
 
 function wasDismissed(user) {
@@ -21,12 +21,12 @@ function showChangelog(user) {
     overlay.className = "changelog-overlay";
     overlay.innerHTML = `
       <section class="changelog-dialog" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
-        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.5.1</span></p>
-        <h2 id="changelog-title">A cleaner, corrected icon system.</h2>
+        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.5.2</span></p>
+        <h2 id="changelog-title">Polished navigation and feature icons.</h2>
         <ul>
-          <li>Refined the custom SVG icon set so every navigation icon renders as a crisp, outlined symbol.</li>
-          <li>Fixed SVG stroke and fill styling so icons inherit LIFTIO's active and inactive colors correctly.</li>
-          <li>Replaced the Nutrition drumstick with a distinctive LIFTIO apple icon and kept the Workout dumbbell mark.</li>
+          <li>Refined the apple silhouette so it reads clearly as an apple rather than a tomato.</li>
+          <li>Redrew the History clock to remove the stray decorative mark.</li>
+          <li>Added matching custom SVG icons to the Calendar and Nutrition under-development screens.</li>
         </ul>
         <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>
       </section>`;
@@ -42,9 +42,7 @@ function showChangelog(user) {
       if (activeUser) {
         const existing = activeUser.user_metadata?.liftio_changelog_dismissed || {};
         const updated = { ...existing, [VERSION]: local[VERSION] };
-        const { error } = await supabase.auth.updateUser({
-          data: { liftio_changelog_dismissed: updated }
-        });
+        const { error } = await supabase.auth.updateUser({ data: { liftio_changelog_dismissed: updated } });
         if (error) console.warn("Changelog dismissal saved locally; cloud account update failed:", error);
       }
     });
@@ -62,8 +60,6 @@ export async function initializeChangelog() {
     showChangelog(null);
   }
   supabase.auth.onAuthStateChange((event, session) => {
-    if (event === "SIGNED_IN" && session?.user) {
-      setTimeout(() => showChangelog(session.user), 0);
-    }
+    if (event === "SIGNED_IN" && session?.user) setTimeout(() => showChangelog(session.user), 0);
   });
 }

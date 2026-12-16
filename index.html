@@ -3,128 +3,63 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg?v=0.2.5.1">
-  <link rel="shortcut icon" type="image/svg+xml" href="./icons/favicon.svg?v=0.2.5.1">
-
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg?v=0.2.5.2">
+  <link rel="shortcut icon" type="image/svg+xml" href="./icons/favicon.svg?v=0.2.5.2">
   <meta name="theme-color" content="#0b192b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="application-name" content="LIFTIO">
   <meta name="apple-mobile-web-app-title" content="LIFTIO">
-
   <title>LIFTIO</title>
-
   <script>
     try {
       const draft = JSON.parse(localStorage.getItem("liftingAppDraft"));
       const now = new Date();
-      const today = [
-        now.getFullYear(),
-        String(now.getMonth() + 1).padStart(2, "0"),
-        String(now.getDate()).padStart(2, "0")
-      ].join("-");
-      if (draft && draft.dateKey === today) {
-        document.documentElement.classList.add("skip-splash");
-      }
+      const today = [now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+      if (draft && draft.dateKey === today) document.documentElement.classList.add("skip-splash");
     } catch (error) {}
   </script>
-
-  <link rel="stylesheet" href="style.css?v=0.2.5.1">
-  <link rel="manifest" href="manifest.json?v=0.2.5.1">
-  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=0.2.5.1">
+  <link rel="stylesheet" href="style.css?v=0.2.5.2">
+  <link rel="manifest" href="manifest.json?v=0.2.5.2">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=0.2.5.2">
 </head>
-
 <body>
   <div id="splash-screen" aria-label="LIFTIO" role="status">
-    <img class="splash-logo" src="./icons/icon-512.png?v=0.2.5.1" alt="">
-    <div class="splash-title">LIFTIO</div>
-    <div class="splash-subtitle">Developed by Cole Jubar</div>
+    <img class="splash-logo" src="./icons/icon-512.png?v=0.2.5.2" alt="">
+    <div class="splash-title">LIFTIO</div><div class="splash-subtitle">Developed by Cole Jubar</div>
   </div>
   <header class="app-header">
-    <div>
-      <h1>LIFTIO <span class="app-version">v0.2.5.1</span></h1>
-    </div>
+    <div><h1>LIFTIO <span class="app-version">v0.2.5.2</span></h1></div>
     <div class="header-actions">
-      <button id="home-button" aria-label="Home" title="Home"><svg class="ui-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.1#home"></use></svg></button>
-      <button id="settings-button" aria-label="Settings" title="Settings"><svg class="ui-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.1#settings"></use></svg></button>
+      <button id="home-button" aria-label="Home" title="Home"><svg class="ui-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.2#home"></use></svg></button>
+      <button id="settings-button" aria-label="Settings" title="Settings"><svg class="ui-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.2#settings"></use></svg></button>
     </div>
   </header>
   <div id="connection-status" class="connection-status" role="status" aria-live="polite" hidden></div>
-
   <main>
     <section id="home-section" class="page active">
-      <div class="home-welcome">
-        <p class="eyebrow">WELCOME BACK</p>
-        <h2>Ready to make progress?</h2>
-      </div>
-      <div class="streak-card">
-        <div class="streak-flame" aria-hidden="true"><span>🔥</span></div>
-        <div class="streak-copy">
-          <p class="eyebrow">CONSISTENCY STREAK</p>
-          <div class="streak-number"><strong id="streak-count">0</strong> <span id="streak-unit">weeks</span></div>
-          <p id="streak-message">Complete a workout to start your streak.</p>
-        </div>
-      </div>
+      <div class="home-welcome"><p class="eyebrow">WELCOME BACK</p><h2>Ready to make progress?</h2></div>
+      <div class="streak-card"><div class="streak-flame" aria-hidden="true"><span>🔥</span></div><div class="streak-copy"><p class="eyebrow">CONSISTENCY STREAK</p><div class="streak-number"><strong id="streak-count">0</strong> <span id="streak-unit">weeks</span></div><p id="streak-message">Complete a workout to start your streak.</p></div></div>
       <div id="saved-workout-card" class="saved-workout-card" hidden></div>
-      <div class="today-card">
-        <p class="eyebrow">TODAY'S WORKLOAD</p>
-        <h3 id="home-workout-title">Loading workout...</h3>
-        <p id="home-workout-description">Your scheduled session</p>
-      </div>
+      <div class="today-card"><p class="eyebrow">TODAY'S WORKLOAD</p><h3 id="home-workout-title">Loading workout...</h3><p id="home-workout-description">Your scheduled session</p></div>
     </section>
-
-    <section id="workout-section" class="page">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">TODAY</p>
-          <h2 id="day-title">Loading workout...</h2>
-        </div>
-        <span id="workout-status" class="status">Ready</span>
-      </div>
-      <div id="exercise-list"></div>
-    </section>
-
-    <section id="history-section" class="page">
-      <h2>Workout History</h2>
-      <div id="history-list"></div>
-    </section>
-
-    <section id="progress-section" class="page">
-      <h2>Your Progress</h2>
-      <div id="progress-content"></div>
-    </section>
-
-    <section id="calendar-section" class="page">
-      <h2>Calendar</h2>
-      <div id="calendar-content"></div>
-    </section>
-    <section id="nutrition-section" class="page">
-      <h2>Nutrition</h2>
-      <div id="nutrition-content"></div>
-    </section>
+    <section id="workout-section" class="page"><div class="section-heading"><div><p class="eyebrow">TODAY</p><h2 id="day-title">Loading workout...</h2></div><span id="workout-status" class="status">Ready</span></div><div id="exercise-list"></div></section>
+    <section id="history-section" class="page"><h2>Workout History</h2><div id="history-list"></div></section>
+    <section id="progress-section" class="page"><h2>Your Progress</h2><div id="progress-content"></div></section>
+    <section id="calendar-section" class="page"><h2>Calendar</h2><div id="calendar-content"></div></section>
+    <section id="nutrition-section" class="page"><h2>Nutrition</h2><div id="nutrition-content"></div></section>
     <section id="settings-section" class="page">
-      <h2>Settings</h2>
-      <p>Manage your LIFTIO account and workout data.</p>
-      <div class="settings-update-card">
-        <div class="settings-update-copy">
-          <h3>App Updates</h3>
-          <p>Check for the latest version of LIFTIO.</p>
-        </div>
-        <button id="check-for-updates-button" class="secondary-button" type="button">↻ Check for updates</button>
-        <p id="update-status" class="update-status" role="status" aria-live="polite"></p>
-      </div>
+      <h2>Settings</h2><p>Manage your LIFTIO account and workout data.</p>
+      <div class="settings-update-card"><div class="settings-update-copy"><h3>App Updates</h3><p>Check for the latest version of LIFTIO.</p></div><button id="check-for-updates-button" class="secondary-button" type="button">↻ Check for updates</button><p id="update-status" class="update-status" role="status" aria-live="polite"></p></div>
     </section>
   </main>
-
   <nav class="bottom-nav" aria-label="Main navigation">
-    <button class="nav-button" data-page="history"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.1#history"></use></svg><span>History</span></button>
-    <button class="nav-button" data-page="progress"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.1#progress"></use></svg><span>Progress</span></button>
-    <button class="nav-button nav-workout" data-page="workout"><span class="nav-workout-icon"><svg class="ui-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.1#workout"></use></svg></span><span>Workout</span></button>
-    <button class="nav-button" data-page="calendar"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.1#calendar"></use></svg><span>Calendar</span></button>
-    <button class="nav-button" data-page="nutrition"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.1#nutrition"></use></svg><span>Nutrition</span></button>
+    <button class="nav-button" data-page="history"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.2#history"></use></svg><span>History</span></button>
+    <button class="nav-button" data-page="progress"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.2#progress"></use></svg><span>Progress</span></button>
+    <button class="nav-button nav-workout" data-page="workout"><span class="nav-workout-icon"><svg class="ui-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.2#workout"></use></svg></span><span>Workout</span></button>
+    <button class="nav-button" data-page="calendar"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.2#calendar"></use></svg><span>Calendar</span></button>
+    <button class="nav-button" data-page="nutrition"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.5.2#nutrition"></use></svg><span>Nutrition</span></button>
   </nav>
-
-  <script type="module" src="app.js?v=0.2.5.1"></script>
+  <script type="module" src="app.js?v=0.2.5.2"></script>
 </body>
 </html>
