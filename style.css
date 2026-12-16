@@ -1450,3 +1450,61 @@ body { padding-bottom: 112px; }
 .cloud-status-dot { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(74,222,128,.12); }
 .account-panel > button { width: 100%; margin-top: 9px; }
 .account-panel button:disabled { opacity: .6; cursor: wait; }
+
+
+/* Header home and settings actions */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#home-button,
+#settings-button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 12px;
+  font-size: 21px;
+  line-height: 1;
+}
+#home-button span {
+  transform: translateY(-1px);
+}
+
+/* Subtle movement to bring the home-screen streak flame to life */
+.streak-flame {
+  animation: flame-glow 2.8s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+.streak-flame span {
+  display: inline-block;
+  animation: flame-flicker 1.7s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+@keyframes flame-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 rgba(251, 146, 60, 0);
+    border-color: rgba(251, 146, 60, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(251, 146, 60, 0.16);
+    border-color: rgba(251, 146, 60, 0.48);
+  }
+}
+@keyframes flame-flicker {
+  0%, 100% { transform: translateY(0) rotate(-2deg) scale(1); }
+  25% { transform: translateY(-2px) rotate(2deg) scale(1.04); }
+  55% { transform: translateY(1px) rotate(-1deg) scale(0.98); }
+  78% { transform: translateY(-1px) rotate(1deg) scale(1.02); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .streak-flame,
+  .streak-flame span {
+    animation: none;
+  }
+}

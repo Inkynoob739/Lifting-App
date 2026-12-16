@@ -17,6 +17,10 @@ document.getElementById("settings-button").addEventListener("click", () => {
   showPage("settings");
 });
 
+document.getElementById("home-button").addEventListener("click", () => {
+  showPage("home");
+});
+
 function showPage(pageName) {
   document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
   document.querySelectorAll(".nav-button").forEach(button => button.classList.remove("active"));
