@@ -1508,3 +1508,53 @@ body { padding-bottom: 112px; }
     animation: none;
   }
 }
+
+
+/* Guided workout flow */
+.guided-overlay {
+  position: fixed; inset: 0; z-index: 3000; display: none; overflow-y: auto;
+  background: var(--background); color: var(--text); padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
+}
+.guided-overlay.active { display: block; }
+.guided-shell { width: 100%; max-width: 620px; margin: 0 auto; }
+.guided-topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:20px; }
+.guided-topbar button, .guided-secondary {
+  background:var(--surface-light); color:var(--text); border:1px solid var(--border);
+  border-radius:10px; padding:10px 13px; font-weight:700;
+}
+.guided-label { color:var(--muted); font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+.guided-title { font-size:27px; margin:7px 0 4px; }
+.guided-muted { color:var(--muted); font-size:13px; line-height:1.5; }
+.guided-panel { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:17px; margin:14px 0; }
+.guided-form { display:flex; flex-direction:column; gap:8px; margin:16px 0; }
+.guided-form label { font-size:12px; font-weight:700; margin-top:8px; }
+.guided-form select { width:100%; padding:13px; border-radius:10px; border:1px solid var(--border); background:var(--surface-light); color:var(--text); }
+.guided-primary { width:100%; border:0; border-radius:12px; padding:15px; background:var(--accent); color:#07111f; font-weight:800; font-size:15px; margin-top:12px; }
+.guided-stats { display:flex; justify-content:space-between; gap:12px; color:var(--muted); font-size:12px; margin:12px 0; }
+.guided-progress { height:6px; border-radius:99px; background:var(--surface-light); overflow:hidden; margin:12px 0 20px; }
+.guided-progress span { display:block; height:100%; background:var(--accent); transition:width .2s; }
+.guided-exercise { border:1px solid var(--border); background:var(--surface); border-radius:14px; margin:12px 0; overflow:hidden; }
+.guided-exercise-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:15px; cursor:pointer; }
+.guided-exercise-head h3 { font-size:15px; margin:0; }
+.guided-exercise-head small { color:var(--muted); }
+.guided-exercise-body { padding:0 15px 16px; }
+.guided-set-row { display:grid; grid-template-columns:42px 1fr 1fr; gap:8px; align-items:center; margin:9px 0; }
+.guided-set-row span { color:var(--muted); font-size:12px; }
+.guided-set-row input { width:100%; min-width:0; padding:11px 8px; border-radius:8px; border:1px solid var(--border); background:var(--surface-light); color:var(--text); }
+.guided-set-row.done { color:#72d69b; }
+.guided-set-row.done input { opacity:.65; }
+.guided-current { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent); }
+.guided-actions { display:flex; gap:9px; margin-top:14px; }
+.guided-actions button { flex:1; min-height:46px; }
+.guided-rest-screen, .guided-countdown, .guided-complete {
+  position:fixed; inset:0; z-index:3100; display:none; flex-direction:column; align-items:center;
+  justify-content:center; text-align:center; background:rgba(7,15,27,.97); padding:24px;
+}
+.guided-rest-screen.active, .guided-countdown.active, .guided-complete.active { display:flex; }
+.guided-timer { font-size:clamp(72px,20vw,112px); font-weight:900; letter-spacing:-.06em; margin:8px 0; font-variant-numeric:tabular-nums; }
+.guided-count-number { font-size:clamp(110px,30vw,170px); font-weight:900; }
+.guided-rest-screen button, .guided-complete button { min-width:150px; margin:8px; }
+.guided-rest-screen .guided-secondary { background:transparent; }
+.guided-complete h2 { font-size:30px; }
+.guided-total { font-size:34px; font-weight:800; margin:10px 0; }
+@media (max-width:420px) { .guided-overlay { padding:14px 12px 24px; } .guided-title { font-size:24px; } }

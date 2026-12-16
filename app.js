@@ -8,10 +8,19 @@ import { renderHome } from "./home.js";
 import { renderCalendar } from "./calendar.js";
 import { renderNutrition } from "./nutrition.js";
 import { initializeAuth } from "./auth.js";
+import { initializeGuidedWorkout } from "./guided-session.js";
 
 document.querySelectorAll(".nav-button").forEach(button => {
-  button.addEventListener("click", () => showPage(button.dataset.page));
+  button.addEventListener("click", () => {
+    if (button.classList.contains("nav-workout")) {
+      openGuidedWorkout();
+      return;
+    }
+    showPage(button.dataset.page);
+  });
 });
+
+const openGuidedWorkout = initializeGuidedWorkout();
 
 document.getElementById("settings-button").addEventListener("click", () => {
   showPage("settings");

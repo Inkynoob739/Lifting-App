@@ -1,0 +1,146 @@
+import { createWorkoutId, getSavedWorkouts, saveWorkouts, clearDraft, getLocalDateKey } from "./storage.js";
+import { getPersonalRecordData } from "./records.js";
+
+const schedule = {
+  0:{name:"Rest Day",exercises:[]},
+  1:{name:"Upper A",exercises:["Machine Chest Press","Lat Pulldown","Seated Cable Row","Lateral Raise","Biceps Curl","Rope Triceps Pushdown"]},
+  2:{name:"Lower A",exercises:["Hack Squat","Dumbbell Romanian Deadlift","Leg Press","Calf Raise"]},
+  3:{name:"Push",exercises:["Machine Chest Press","Shoulder Press","Lateral Raise","Triceps Pushdown"]},
+  4:{name:"Pull",exercises:["Lat Pulldown","Chest-Supported Dumbbell Row","Reverse Fly","Face Pull","Dumbbell Hammer Curl"]},
+  5:{name:"Lower B",exercises:["Leg Press","Dumbbell Romanian Deadlift","Leg Extension","Calf Raise","Cable Crunch","Plank"]},
+  6:{name:"Recovery Day",exercises:[]}
+};
+
+export function initializeGuidedWorkout() {
+  let overlay, restScreen, countdown, completeScreen;
+  let session=null, timerInterval=null, restInterval=null, restRemaining=0, paused=false;
+  let activeExercise=0, activeSet=0, startedAt=0, elapsedBeforePause=0, timeLimit=60;
+
+  const todayWorkout=()=>schedule[new Date().getDay()];
+  const formatTime=seconds=>{const s=Math.max(0,Math.floor(seconds));return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;};
+  const elapsed=()=>elapsedBeforePause+(startedAt?Math.floor((Date.now()-startedAt)/1000):0);
+  const allSets=()=>session.exercises.reduce((n,e)=>n+e.sets.length,0);
+  const doneSets=()=>session.exercises.reduce((n,e)=>n+e.sets.filter(s=>s.completed).length,0);
+  const stopTimers=()=>{clearInterval(timerInterval);clearInterval(restInterval);timerInterval=null;restInterval=null;};
+
+  function ensureUI(){
+    if(overlay) return;
+    overlay=document.createElement("div"); overlay.className="guided-overlay"; overlay.id="guided-workout";
+    overlay.innerHTML=`<div class="guided-shell"><div class="guided-topbar"><button type="button" data-close>← Exit</button><span class="guided-label">LIFTIO SESSION</span><strong data-clock>00:00</strong></div><div data-content></div></div>`;
+    restScreen=document.createElement("div"); restScreen.className="guided-rest-screen";
+    restScreen.innerHTML=`<div class="guided-label">REST</div><div class="guided-timer" data-rest-clock>00:30</div><p class="guided-muted" data-rest-next>Prepare for your next set</p><div><button class="guided-primary" data-rest-skip>Skip Rest</button></div><button class="guided-secondary" data-rest-pause>Pause</button>`;
+    countdown=document.createElement("div"); countdown.className="guided-countdown"; countdown.innerHTML=`<div class="guided-label">GET READY</div><div class="guided-count-number" data-count>3</div><p class="guided-muted">Your workout is about to begin</p>`;
+    completeScreen=document.createElement("div"); completeScreen.className="guided-complete";
+    document.body.append(overlay,restScreen,countdown,completeScreen);
+    overlay.querySelector("[data-close]").addEventListener("click",exitSession);
+    restScreen.querySelector("[data-rest-skip]").addEventListener("click",endRest);
+    restScreen.querySelector("[data-rest-pause]").addEventListener("click",togglePause);
+  }
+
+  function openSetup(){
+    ensureUI();
+    const today=todayWorkout();
+    const options=Object.entries(schedule).filter(([,w])=>w.exercises.length).map(([day,w])=>`<option value="${day}" ${w.name===today.name?"selected":""}>${w.name}${w.name===today.name?" · Today":""}</option>`).join("");
+    overlay.querySelector("[data-content]").innerHTML=`
+      <div class="guided-label">WORKOUT SETUP</div><h2 class="guided-title">Ready to train?</h2><p class="guided-muted">Choose your session. LIFTIO will guide you set by set.</p>
+      <div class="guided-panel"><form class="guided-form" data-setup>
+        <label for="guided-workout-choice">Workout</label><select id="guided-workout-choice" name="workout">${options}<option value="cardio">Cardio / Other</option></select>
+        <label for="guided-time-choice">Available time</label><select id="guided-time-choice" name="time"><option value="30">30 minutes</option><option value="45" selected>45 minutes</option><option value="60">60 minutes</option><option value="75">75 minutes</option><option value="90">90 minutes</option></select>
+        <label for="guided-rest-choice">Rest between sets</label><select id="guided-rest-choice" name="rest"><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="40">40 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="120">2 minutes</option></select>
+        <button class="guided-primary" type="submit">Start Workout</button>
+      </form></div><p class="guided-muted">Available time is a planning target, not a cutoff. You can finish at your own pace.</p>`;
+    overlay.classList.add("active");
+    overlay.querySelector("[data-setup]").addEventListener("submit",e=>{
+      e.preventDefault();const data=new FormData(e.currentTarget);const choice=data.get("workout");
+      const workout=choice==="cardio"?{name:"Cardio / Other",exercises:["Cardio Session"]}:schedule[Number(choice)];
+      session={name:workout.name,date:new Date().toISOString(),dateKey:getLocalDateKey(),restSeconds:Number(data.get("rest")),timeLimit:Number(data.get("time")),exercises:workout.exercises.map(name=>({name,sets:Array.from({length:3},()=>({weight:"",reps:"",completed:false}))}))};
+      timeLimit=session.timeLimit;activeExercise=0;activeSet=0;elapsedBeforePause=0;startedAt=0;
+      if(choice==="cardio"){session.exercises=[{name:"Cardio Session",sets:[{weight:"0",reps:"1",completed:false}]}];}
+      beginCountdown();
+    });
+  }
+
+  function beginCountdown(){
+    overlay.classList.remove("active");countdown.classList.add("active");let n=3;
+    const display=countdown.querySelector("[data-count]");display.textContent=n;
+    const id=setInterval(()=>{n--;if(n<=0){clearInterval(id);countdown.classList.remove("active");startSession();}else display.textContent=n;},800);
+  }
+
+  function startSession(){startedAt=Date.now();timerInterval=setInterval(updateClock,1000);renderSession();}
+  function updateClock(){const el=overlay?.querySelector("[data-clock]");if(el)el.textContent=formatTime(elapsed());}
+
+  function renderSession(){
+    const content=overlay.querySelector("[data-content]");
+    const current=session.exercises[activeExercise];
+    const total=allSets(),done=doneSets();
+    content.innerHTML=`<div class="guided-label">${session.name}</div><h2 class="guided-title">${current?.name||"Workout"}</h2>
+      <div class="guided-stats"><span>Set ${done+1} of ${total}</span><span>${done} completed</span><span>${session.timeLimit} min target</span></div>
+      <div class="guided-progress"><span style="width:${total?done/total*100:0}%"></span></div>
+      <div data-exercises></div>
+      <div class="guided-panel"><div class="guided-label">SESSION CONTROLS</div><p class="guided-muted">Your timer includes both lifting and rest periods.</p><button class="guided-primary" data-finish>Finish Workout</button></div>`;
+    const list=content.querySelector("[data-exercises]");
+    session.exercises.forEach((exercise,i)=>{
+      const card=document.createElement("div");card.className="guided-exercise"+(i===activeExercise?" guided-current":"");
+      const expanded=i===activeExercise;
+      card.innerHTML=`<div class="guided-exercise-head" role="button" tabindex="0"><div><h3>${exercise.name}</h3><small>${exercise.sets.filter(s=>s.completed).length}/${exercise.sets.length} sets complete</small></div><span>${expanded?"−":"+"}</span></div>${expanded?'<div class="guided-exercise-body"><div class="guided-label">WEIGHT (LB) · REPS</div><div data-sets></div></div>':""}`;
+      if(expanded){
+        const rows=card.querySelector("[data-sets]");
+        exercise.sets.forEach((set,j)=>{
+          const row=document.createElement("div");row.className="guided-set-row"+(set.completed?" done":"");
+          row.innerHTML=`<span>Set ${j+1}</span><input type="number" min="0" step="0.5" placeholder="Weight" aria-label="Weight for set ${j+1}" value="${set.weight}" ${set.completed?"disabled":""}><input type="number" min="1" step="1" placeholder="Reps" aria-label="Reps for set ${j+1}" value="${set.reps}" ${set.completed?"disabled":""}>`;
+          if(j===activeSet&&!set.completed){
+            const btn=document.createElement("button");btn.className="guided-primary";btn.textContent="Complete Set";btn.style.gridColumn="2 / 4";
+            btn.addEventListener("click",()=>completeSet(i,j,row));row.appendChild(btn);
+          }else if(set.completed){const label=document.createElement("small");label.textContent="✓ Complete";label.style.gridColumn="2 / 4";row.appendChild(label);}
+          rows.appendChild(row);
+        });
+      }
+      const head=card.querySelector(".guided-exercise-head");
+      const toggle=()=>{if(i!==activeExercise){activeExercise=i;activeSet=exercise.sets.findIndex(s=>!s.completed);if(activeSet<0)activeSet=0;renderSession();}};
+      head.addEventListener("click",toggle);head.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();}});
+      list.appendChild(card);
+    });
+    content.querySelector("[data-finish]").addEventListener("click",()=>finishSession(false));
+    updateClock();
+  }
+
+  function completeSet(exerciseIndex,setIndex,row){
+    const inputs=row.querySelectorAll("input");const weight=inputs[0].value.trim();const reps=inputs[1].value.trim();
+    if(!weight||!reps||Number(weight)<0||Number(reps)<=0||!Number.isInteger(Number(reps))){showMessage("Enter a valid weight and rep count.");return;}
+    session.exercises[exerciseIndex].sets[setIndex]={weight:Number(weight),reps:Number(reps),completed:true};
+    activeExercise=exerciseIndex;activeSet=setIndex+1;
+    const next=nextIncomplete();
+    if(!next){finishSession(true);return;}
+    activeExercise=next.exercise;activeSet=next.set;
+    renderSession();startRest();
+  }
+  function nextIncomplete(){
+    for(let i=0;i<session.exercises.length;i++)for(let j=0;j<session.exercises[i].sets.length;j++)if(!session.exercises[i].sets[j].completed)return {exercise:i,set:j};
+    return null;
+  }
+  function startRest(){
+    restRemaining=session.restSeconds;paused=false;restScreen.querySelector("[data-rest-pause]").textContent="Pause";
+    restScreen.querySelector("[data-rest-next]").textContent=`Next: ${session.exercises[activeExercise].name} · Set ${activeSet+1}`;
+    restScreen.classList.add("active");updateRestClock();
+    restInterval=setInterval(()=>{if(paused)return;restRemaining--;updateRestClock();if(restRemaining<=0)endRest();},1000);
+  }
+  function updateRestClock(){restScreen.querySelector("[data-rest-clock]").textContent=formatTime(restRemaining);}
+  function endRest(){clearInterval(restInterval);restInterval=null;restScreen.classList.remove("active");renderSession();}
+  function togglePause(){paused=!paused;restScreen.querySelector("[data-rest-pause]").textContent=paused?"Resume":"Pause";}
+  function showMessage(message){let el=overlay.querySelector("[data-inline-message]");if(!el){el=document.createElement("p");el.dataset.inlineMessage="true";el.className="guided-muted";overlay.querySelector("[data-content]").prepend(el);}el.textContent=message;}
+  function finishSession(complete){
+    stopTimers();restScreen.classList.remove("active");countdown.classList.remove("active");overlay.classList.remove("active");
+    const exercises=session.exercises.map(e=>({name:e.name,sets:e.sets.filter(s=>s.completed).map(s=>({weight:Number(s.weight)||0,reps:Number(s.reps)||1}))})).filter(e=>e.sets.length);
+    if(!exercises.length){completeScreen.innerHTML=`<h2>Session ended</h2><p class="guided-muted">No completed sets were saved.</p><button class="guided-primary" data-done>Return Home</button>`; }
+    else{
+      const workouts=getSavedWorkouts();const workout={id:createWorkoutId(),name:session.name,date:session.date,completedAt:new Date().toISOString(),durationSeconds:elapsed(),exercises,difficulty:null,notes:complete?"Guided workout":"Guided workout · ended early"};
+      const updated=[...workouts,workout];const {workoutPRs}=getPersonalRecordData(updated);const prs=workoutPRs.get(workout.id)||[];
+      saveWorkouts(updated);clearDraft();
+      completeScreen.innerHTML=`<div class="guided-label">SESSION SAVED</div><h2>${complete?"Workout complete":"Session saved"}</h2><div class="guided-total">${formatTime(workout.durationSeconds)}</div><p class="guided-muted">${doneSets()} sets completed across ${exercises.length} exercises.</p><p class="guided-muted">${prs.length?prs.length+" new personal record(s) detected.":"Your workout has been added to history and progress."}</p><button class="guided-primary" data-done>Done</button>`;
+      document.dispatchEvent(new Event("workouts-updated"));
+    }
+    completeScreen.classList.add("active");completeScreen.querySelector("[data-done]").addEventListener("click",()=>{completeScreen.classList.remove("active");session=null;});
+  }
+  function exitSession(){if(!session){overlay.classList.remove("active");return;}if(confirm("Exit this session? Completed sets will not be saved unless you finish the session.")){stopTimers();overlay.classList.remove("active");restScreen.classList.remove("active");countdown.classList.remove("active");session=null;}}
+  return openSetup;
+}
