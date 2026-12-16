@@ -1,6 +1,6 @@
 import { supabase, getSession } from "./cloud.js";
 
-const VERSION = "0.2.7"
+const VERSION = "0.2.7.1"
 const STORAGE_PREFIX = "liftioChangelogDismissed:";
 
 function wasDismissed(user) {
@@ -21,14 +21,16 @@ function showChangelog(user) {
     overlay.className = "changelog-overlay";
     overlay.innerHTML = `
       <section class="changelog-dialog" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
-        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.7</span></p>
+        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.7.1</span></p>
         <h2 id="changelog-title">A smoother workout experience.</h2>
         <ul>
           <li>History is now sorted by the workout date, including manually entered sessions.</li>
           <li>Reorganized Settings into General, Data, and Updates.</li>
           <li>Made guided-workout break timers optional and configurable.</li>
           <li>Improved set progression so completing a set keeps the active exercise in focus.</li>
-          <li>Added optional cardio entries for treadmill, elliptical, and step climber, with duration saved to workout history.</li>
+          <li>Added cardio removal and the ability to add cardio while editing workout history.</li>
+          <li>Improved workout exit confirmation, countdown isolation, and timer resets.</li>
+          <li>Refined the History editor for iPhone screens and made break-timer controls easier to access.</li>
           <li>Added previous-session weight and rep suggestions, with a setting to turn recommendations off.</li>
         </ul>
         <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>

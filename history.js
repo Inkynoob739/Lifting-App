@@ -193,6 +193,7 @@ function createExerciseEditor(exercise = {}, originalIndex = null) {
   if (originalIndex !== null) {
     card.dataset.originalIndex = originalIndex;
   }
+  if (exercise.type === "cardio") card.dataset.exerciseType = "cardio";
 
   const header = document.createElement("div");
   header.className = "edit-exercise-header";
@@ -212,11 +213,16 @@ function createExerciseEditor(exercise = {}, originalIndex = null) {
   if (exercise.type === "cardio") {
     const durationLabel = document.createElement("label");
     durationLabel.textContent = "Duration (minutes)";
+    const equipment = document.createElement("select");
+    equipment.className = "edit-cardio-equipment";
+    equipment.innerHTML = '<option value="Treadmill">Treadmill</option><option value="Elliptical">Elliptical</option><option value="Step Climber">Step Climber</option>';
+    equipment.value = exercise.equipment || "Treadmill";
     const duration = createEditorInput("number", exercise.durationMinutes, "Minutes");
     duration.className = "edit-cardio-duration";
     duration.min = "1";
+    duration.max = "600";
     duration.step = "1";
-    card.append(header, durationLabel, duration);
+    card.append(header, equipment, durationLabel, duration);
     return card;
   }
 
@@ -288,6 +294,7 @@ function openEditWorkoutDialog(workoutId) {
             <button type="button" class="edit-add-exercise">
               + Add Exercise
             </button>
+            <button type="button" class="edit-add-cardio">+ Add Cardio</button>
           </div>
 
           <div class="edit-exercises-container"></div>
@@ -340,6 +347,11 @@ function openEditWorkoutDialog(workoutId) {
       .addEventListener("click", () => {
         dialog.querySelector(".edit-exercises-container")
           .appendChild(createExerciseEditor());
+      });
+    dialog.querySelector(".edit-add-cardio")
+      .addEventListener("click", () => {
+        dialog.querySelector(".edit-exercises-container")
+          .appendChild(createExerciseEditor({ type: "cardio", name: "Treadmill", equipment: "Treadmill", durationMinutes: "" }));
       });
 
     dialog.querySelector(".edit-workout-form")
@@ -453,13 +465,14 @@ function saveEditedWorkout(event) {
         ? originalWorkout.exercises[Number(originalExerciseIndex)]
         : {};
 
-    if (originalExercise.type === "cardio") {
+    if (card.dataset.exerciseType === "cardio" || originalExercise.type === "cardio") {
       const minutes = Number(card.querySelector(".edit-cardio-duration")?.value);
       if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) {
         error.textContent = "Cardio duration must be between 1 and 600 whole minutes.";
         return;
       }
-      exercises.push({ ...originalExercise, name: exerciseName, durationMinutes: minutes, sets: [] });
+      const equipment = card.querySelector(".edit-cardio-equipment")?.value || originalExercise.equipment || "Treadmill";
+      exercises.push({ ...originalExercise, type: "cardio", name: equipment, equipment, durationMinutes: minutes, sets: [] });
       cardioEntries++;
       continue;
     }

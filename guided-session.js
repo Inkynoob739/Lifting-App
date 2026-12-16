@@ -94,22 +94,19 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       <div class="guided-panel"><form class="guided-form" data-setup>
         <label for="guided-workout-choice">Workout</label><select id="guided-workout-choice" name="workout">${options}<option value="cardio">Cardio / Other</option></select>
         <label for="guided-time-choice">Available time</label><select id="guided-time-choice" name="time"><option value="30">30 minutes</option><option value="45" selected>45 minutes</option><option value="60">60 minutes</option><option value="75">75 minutes</option><option value="90">90 minutes</option></select>
-        <button type="button" class="guided-secondary guided-rest-toggle" data-rest-toggle>+ Set Break Timer</button>
-        <div class="guided-rest-settings" data-rest-settings hidden>
+        <div class="guided-rest-settings" data-rest-settings>
           <label class="guided-rest-enabled"><input type="checkbox" name="restEnabled"> Enable break timer</label>
           <label for="guided-rest-choice">Break duration</label>
-          <select id="guided-rest-choice" name="rest"><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="40">40 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="120">2 minutes</option></select>
+          <select id="guided-rest-choice" name="rest" disabled><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="40">40 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="120">2 minutes</option></select>
         </div>
         <button class="guided-primary" type="submit">Start Workout</button>
       </form><button type="button" class="guided-secondary guided-manual-entry" data-manual-entry>Log a Completed Workout</button></div><p class="guided-muted">Available time is a planning target, not a cutoff. You can finish at your own pace.</p>`;
+    overlay.querySelector(".guided-topbar").hidden = true;
     overlay.classList.add("active");
-    const restToggle = overlay.querySelector("[data-rest-toggle]");
-    const restSettings = overlay.querySelector("[data-rest-settings]");
-    restToggle.addEventListener("click", () => {
-      restSettings.hidden = !restSettings.hidden;
-      if (!restSettings.hidden) restSettings.querySelector('[name="restEnabled"]').checked = true;
-      restToggle.textContent = restSettings.hidden ? "+ Set Break Timer" : "− Hide Break Timer";
-    });
+    const restEnabled = overlay.querySelector('[name="restEnabled"]');
+    const restChoice = overlay.querySelector('[name="rest"]');
+    restChoice.disabled = !restEnabled.checked;
+    restEnabled.addEventListener("change", () => { restChoice.disabled = !restEnabled.checked; });
     overlay.querySelector("[data-manual-entry]").addEventListener("click",()=>{
       const choices=Object.entries(schedule).filter(([,w])=>w.exercises.length);
       const choiceMarkup=choices.map(([day,w])=>`<button type="button" class="guided-secondary guided-manual-choice" data-manual-workout="${day}">${w.name}</button>`).join("");
@@ -139,12 +136,13 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   }
 
   function beginCountdown(){
-    overlay.classList.remove("active");countdown.classList.add("active");let n=3;
+    stopTimers(); startedAt=0; elapsedBeforePause=0; updateClock();
+    overlay.classList.remove("active"); countdown.classList.add("active"); let n=3;
     const display=countdown.querySelector("[data-count]");display.textContent=n;
     const id=setInterval(()=>{n--;if(n<=0){clearInterval(id);countdown.classList.remove("active");startSession();}else display.textContent=n;},800);
   }
 
-  function startSession(){overlay.classList.add("active");startedAt=Date.now();timerInterval=setInterval(()=>{updateClock();persistSession();},1000);renderSession();persistSession();}
+  function startSession(){overlay.querySelector(".guided-topbar").hidden=false;overlay.classList.add("active");startedAt=Date.now();timerInterval=setInterval(()=>{updateClock();persistSession();},1000);renderSession();persistSession();}
   function updateClock(){const el=overlay?.querySelector("[data-clock]");if(el)el.textContent=formatTime(elapsed());}
 
   function getExerciseRecommendation(exerciseName) {
@@ -172,12 +170,19 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       const card=document.createElement("div");card.className="guided-exercise"+(i===activeExercise?" guided-current":"");
       const expanded=i===activeExercise;
       if (exercise.type === "cardio") {
-        card.innerHTML = `<div class="guided-exercise-head" role="button" tabindex="0"><div><h3>Cardio</h3><small>${exercise.completed ? "Completed" : "Optional cardio entry"}</small></div><span>${expanded?"−":"+"}</span></div>${expanded?'<div class="guided-exercise-body"><label class="guided-label">EQUIPMENT</label><select data-cardio-equipment><option>Treadmill</option><option>Elliptical</option><option>Step Climber</option></select><label class="guided-label" for="cardio-duration">DURATION (MINUTES)</label><input id="cardio-duration" data-cardio-duration type="number" min="1" max="600" step="1" placeholder="10"><button class="guided-primary" data-cardio-save>${exercise.completed ? "Update Cardio" : "Save Cardio"}</button></div>':""}`;
+        card.innerHTML = `<div class="guided-exercise-head" role="button" tabindex="0"><div><h3>Cardio</h3><small>${exercise.completed ? "Completed" : "Optional cardio entry"}</small></div><span>${expanded?"−":"+"}</span></div>${expanded?'<div class="guided-exercise-body"><label class="guided-label">EQUIPMENT</label><select data-cardio-equipment><option>Treadmill</option><option>Elliptical</option><option>Step Climber</option></select><label class="guided-label" for="cardio-duration">DURATION (MINUTES)</label><input id="cardio-duration" data-cardio-duration type="number" min="1" max="600" step="1" placeholder="10"><button class="guided-primary" data-cardio-save></button><button type="button" class="guided-secondary" data-cardio-remove>Remove Cardio</button></div>':""}`;
+        if (expanded) card.querySelector("[data-cardio-save]").textContent = exercise.completed ? "Update Cardio" : "Save Cardio";
         if (expanded) {
           const equipment = card.querySelector("[data-cardio-equipment]");
           const duration = card.querySelector("[data-cardio-duration]");
           duration.value = exercise.durationMinutes || "";
           equipment.value = exercise.equipment || "Treadmill";
+          card.querySelector("[data-cardio-remove]").addEventListener("click", () => {
+            if (!window.confirm("Remove this cardio entry?")) return;
+            session.exercises.splice(i, 1);
+            activeExercise = Math.max(0, Math.min(activeExercise, session.exercises.length - 1));
+            persistSession(); renderSession();
+          });
           card.querySelector("[data-cardio-save]").addEventListener("click", () => {
             const minutes = Number(duration.value);
             if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) { showMessage("Enter a cardio duration between 1 and 600 minutes."); return; }
@@ -436,10 +441,21 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       document.dispatchEvent(new Event("guided-session-saved"));
     });
     overlay.querySelector("[data-discard]").addEventListener("click",()=>{
-      clearPersistedSession();session=null;startedAt=0;elapsedBeforePause=0;restRemaining=0;restEndsAt=0;restActive=false;persistenceStatus="interrupted";
-      overlay.classList.remove("active");suppressRecoveryPrompt=true;
-      showExitToast("Unfinished workout discarded.");
-      document.dispatchEvent(new Event("guided-session-discarded"));
+      overlay.querySelector("[data-content]").innerHTML = `
+        <div class="guided-label">CONFIRM DISCARD</div>
+        <h2 class="guided-title">Are you sure you want to discard your workout?</h2>
+        <p class="guided-muted">Your current session and its progress will be permanently discarded.</p>
+        <div class="guided-panel guided-exit-actions">
+          <button type="button" class="guided-secondary" data-cancel-discard>Keep Workout</button>
+          <button type="button" class="guided-primary guided-discard" data-confirm-discard>Discard Workout</button>
+        </div>`;
+      overlay.querySelector("[data-cancel-discard]").addEventListener("click", () => exitSession());
+      overlay.querySelector("[data-confirm-discard]").addEventListener("click",()=>{
+        clearPersistedSession();session=null;startedAt=0;elapsedBeforePause=0;restRemaining=0;restEndsAt=0;restActive=false;persistenceStatus="interrupted";
+        overlay.classList.remove("active");suppressRecoveryPrompt=true;
+        showExitToast("Unfinished workout discarded.");
+        document.dispatchEvent(new Event("guided-session-discarded"));
+      });
     });
   }
 

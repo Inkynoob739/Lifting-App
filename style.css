@@ -1881,3 +1881,25 @@ body { padding-bottom: 112px; }
 .guided-exercise-body select, .guided-exercise-body input[data-cardio-duration] { width:100%; margin:7px 0 10px; padding:11px; border-radius:8px; border:1px solid var(--border); background:var(--surface-light); color:var(--text); }
 .guided-exercise-body label { display:block; margin-top:10px; }
 .guided-exercise-body [data-cardio-save] { margin-top:8px; }
+
+
+/* v0.2.7.1 mobile editor and guided-session polish */
+.guided-overlay { z-index: 9000; background: var(--background); }
+.guided-overlay[hidden], .guided-topbar[hidden] { display: none !important; }
+.guided-countdown { z-index: 9100; background: var(--background); }
+.guided-rest-settings { display:flex; flex-direction:column; gap:8px; margin:10px 0 4px; }
+.guided-rest-settings select:disabled { opacity:.42; filter:grayscale(1); cursor:not-allowed; }
+.guided-exercise-body [data-cardio-remove] { width:100%; margin-top:8px; }
+.edit-dialog-overlay { padding:8px; overflow-x:hidden; }
+.edit-dialog { width:calc(100vw - 16px); max-width:560px; max-height:calc(100dvh - 16px); min-width:0; overflow-x:hidden; padding:16px; }
+.edit-dialog *, .edit-dialog *::before, .edit-dialog *::after { box-sizing:border-box; min-width:0; }
+.edit-exercise-header { flex-wrap:wrap; }
+.edit-exercise-name { width:100%; }
+.edit-workout-form input, .edit-workout-form select, .edit-workout-form textarea { font-size:16px; }
+.edit-exercises-heading { flex-wrap:wrap; }
+.edit-exercises-heading button { font-size:12px; }
+.edit-exercises-container, .edit-exercise-card { width:100%; min-width:0; }
+@media (max-width:420px) {
+  .edit-dialog { padding:13px; border-radius:14px; }
+  .edit-dialog-overlay { align-items:flex-start; }
+}
