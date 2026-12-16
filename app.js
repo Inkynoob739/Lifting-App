@@ -34,6 +34,80 @@ document.getElementById("home-button").addEventListener("click", () => {
   showPage("home");
 });
 
+// A manual update path for iOS Home Screen installations, which can retain
+// an older app-shell cache longer than a normal Safari tab.
+const refreshAppButton = document.getElementById("refresh-app-button");
+if (refreshAppButton) {
+  refreshAppButton.addEventListener("click", async () => {
+    if (!navigator.onLine) {
+      showRefreshStatus("You're offline. Connect to the internet, then check again.");
+      return;
+    }
+    refreshAppButton.disabled = true;
+    refreshAppButton.classList.add("is-refreshing");
+    showRefreshStatus("Checking for LIFTIO updates…");
+    try {
+      const registration = "serviceWorker" in navigator
+        ? await navigator.serviceWorker.getRegistration("./")
+        : null;
+      if (registration) {
+        await registration.update();
+        let waitingWorker = registration.waiting;
+        if (!waitingWorker && registration.installing) {
+          waitingWorker = await new Promise(resolve => {
+            const worker = registration.installing;
+            if (!worker) return resolve(null);
+            const onStateChange = () => {
+              if (worker.state === "installed" || worker.state === "redundant") {
+                worker.removeEventListener("statechange", onStateChange);
+                resolve(worker.state === "installed" ? worker : null);
+              }
+            };
+            worker.addEventListener("statechange", onStateChange);
+            onStateChange();
+            window.setTimeout(() => resolve(null), 8000);
+          });
+        }
+        if (waitingWorker) {
+          showRefreshStatus("Update found. Installing the latest LIFTIO…");
+          waitingWorker.postMessage({ type: "SKIP_WAITING" });
+          window.setTimeout(() => reloadFreshApp(), 3500);
+          return;
+        }
+      }
+      // Clear only the app-shell caches. Never touch localStorage, IndexedDB,
+      // authentication state, or account/workout records.
+      if ("caches" in window) {
+        const cacheNames = await caches.keys();
+        await Promise.all(cacheNames
+          .filter(name => name.startsWith("liftio-"))
+          .map(name => caches.delete(name)));
+      }
+      showRefreshStatus("No new release detected. Reloading fresh app files…");
+      window.setTimeout(() => reloadFreshApp(), 500);
+    } catch (error) {
+      console.error("Manual app update failed:", error);
+      showRefreshStatus("Couldn't check for updates. Please try again when your connection is stable.");
+      refreshAppButton.disabled = false;
+      refreshAppButton.classList.remove("is-refreshing");
+    }
+  });
+}
+
+function showRefreshStatus(message) {
+  const banner = document.getElementById("connection-status");
+  if (!banner) return;
+  banner.textContent = message;
+  banner.dataset.state = "syncing";
+  banner.hidden = false;
+}
+
+function reloadFreshApp() {
+  const url = new URL(window.location.href);
+  url.searchParams.set("liftio-refresh", String(Date.now()));
+  window.location.replace(url.toString());
+}
+
 function showPage(pageName) {
   document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
   document.querySelectorAll(".nav-button").forEach(button => button.classList.remove("active"));
