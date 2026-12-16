@@ -41,6 +41,7 @@ function showPage(pageName) {
   if (activeButton) activeButton.classList.add("active");
   if (pageName === "home") {
     renderHome();
+    updateSavedWorkoutHomeCard();
     maybeShowRecoveryPrompt();
   }
   if (pageName === "history") renderHistory();
@@ -56,6 +57,7 @@ function refreshWorkoutViews() {
   renderHistory();
   renderProgress();
   renderHome();
+  updateSavedWorkoutHomeCard();
 }
 
 const splashScreen = document.getElementById("splash-screen");
@@ -74,6 +76,7 @@ initializeConnectionStatus();
 loadWorkout();
 renderHistory();
 renderHome();
+updateSavedWorkoutHomeCard();
 initializeAuth();
 if (openGuidedWorkout.shouldPromptForRecovery()) maybeShowRecoveryPrompt();
 
@@ -138,4 +141,37 @@ function initializeConnectionStatus() {
   window.addEventListener("online", update);
   window.addEventListener("offline", update);
   update();
+}
+
+function updateSavedWorkoutHomeCard() {
+  const card = document.getElementById("saved-workout-card");
+  const workoutButton = document.querySelector(".nav-workout");
+  if (!card || !workoutButton) return;
+  const saved = openGuidedWorkout.getSavedSessionSummary();
+  card.hidden = !saved;
+  workoutButton.disabled = !!saved;
+  workoutButton.classList.toggle("workout-disabled", !!saved);
+  workoutButton.setAttribute("aria-disabled", String(!!saved));
+  if (!saved) return;
+  const elapsed = Math.max(0, Math.floor(saved.elapsedSeconds));
+  const clock = `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
+  card.innerHTML = `
+    <div class="saved-workout-copy">
+      <p class="eyebrow">WORKOUT PAUSED</p>
+      <h3>Pick up where you left off</h3>
+      <p>${saved.name} · ${saved.completedSets} of ${saved.totalSets} sets completed</p>
+      <span class="saved-workout-time">Elapsed time · ${clock}</span>
+    </div>
+    <div class="saved-workout-actions">
+      <button type="button" class="primary-button" data-resume-saved>Resume Workout</button>
+      <button type="button" class="secondary-button" data-discard-saved>Discard</button>
+    </div>`;
+  card.querySelector("[data-resume-saved]").addEventListener("click", () => {
+    openGuidedWorkout.dismissRecoveryPrompt();
+    openGuidedWorkout.resumeSavedSession();
+  });
+  card.querySelector("[data-discard-saved]").addEventListener("click", () => {
+    openGuidedWorkout.discardSavedSession();
+    updateSavedWorkoutHomeCard();
+  });
 }

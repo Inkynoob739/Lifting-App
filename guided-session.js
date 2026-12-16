@@ -15,6 +15,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   let overlay, restScreen, countdown, completeScreen;
   let session=null, timerInterval=null, restInterval=null, restRemaining=0, paused=false;
   let activeExercise=0, activeSet=0, startedAt=0, elapsedBeforePause=0, timeLimit=60;
+  let persistenceStatus = "interrupted";
   const ACTIVE_SESSION_KEY = "liftingAppActiveGuidedSession";
   let suppressRecoveryPrompt = false;
   const persistSession = () => {
@@ -22,7 +23,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     try {
       localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify({
         session, activeExercise, activeSet, elapsedSeconds: elapsed(),
-        restRemaining, paused, savedAt: new Date().toISOString()
+        restRemaining, paused, status: persistenceStatus, savedAt: new Date().toISOString()
       }));
     } catch (error) { console.error("Could not persist guided session:", error); }
   };
@@ -56,6 +57,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   }
 
   function openSetup(){
+    if (readPersistedSession()?.status === "saved") return;
     stopTimers();
     session=null;
     startedAt=0;
@@ -100,7 +102,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       e.preventDefault();const data=new FormData(e.currentTarget);const choice=data.get("workout");
       const workout=choice==="cardio"?{name:"Cardio / Other",exercises:["Cardio Session"]}:schedule[Number(choice)];
       session={name:workout.name,date:new Date().toISOString(),dateKey:getLocalDateKey(),restSeconds:Number(data.get("rest")),timeLimit:Number(data.get("time")),exercises:workout.exercises.map(name=>({name,sets:Array.from({length:3},()=>({weight:"",reps:"",completed:false}))}))};
-      timeLimit=session.timeLimit;activeExercise=0;activeSet=0;elapsedBeforePause=0;startedAt=0;
+      timeLimit=session.timeLimit;activeExercise=0;activeSet=0;elapsedBeforePause=0;startedAt=0;persistenceStatus="interrupted";
       if(choice==="cardio"){session.exercises=[{name:"Cardio Session",sets:[{weight:"0",reps:"1",completed:false}]}];}
       persistSession();
       beginCountdown();
@@ -235,7 +237,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       const updated=[...workouts,workout];
       const {workoutPRs}=getPersonalRecordData(updated);
       const prs=workoutPRs.get(workout.id)||[];
-      saveWorkouts(updated);clearDraft();clearPersistedSession();clearPersistedSession();
+      saveWorkouts(updated);clearDraft();clearPersistedSession();
       document.dispatchEvent(new Event("workouts-updated"));
       completeScreen.innerHTML=`
         <div class="guided-label">SESSION SAVED</div>
@@ -289,14 +291,14 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       if(restRemaining>0)startRest();
     });
     overlay.querySelector("[data-save-exit]").addEventListener("click",()=>{
-      elapsedBeforePause=elapsed();startedAt=0;persistSession();
+      elapsedBeforePause=elapsed();startedAt=0;persistenceStatus="saved";persistSession();
       overlay.classList.remove("active");
       suppressRecoveryPrompt=true;
       showExitToast("Workout saved. You can resume it from the homepage.");
       document.dispatchEvent(new Event("guided-session-saved"));
     });
     overlay.querySelector("[data-discard]").addEventListener("click",()=>{
-      clearPersistedSession();session=null;startedAt=0;elapsedBeforePause=0;
+      clearPersistedSession();session=null;startedAt=0;elapsedBeforePause=0;persistenceStatus="interrupted";
       overlay.classList.remove("active");suppressRecoveryPrompt=true;
       showExitToast("Unfinished workout discarded.");
       document.dispatchEvent(new Event("guided-session-discarded"));
@@ -308,6 +310,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     if(!saved) return false;
     stopTimers();
     session=saved.session;
+    persistenceStatus="interrupted";
     activeExercise=Math.min(saved.activeExercise||0,session.exercises.length-1);
     activeSet=saved.activeSet||0;
     elapsedBeforePause=saved.elapsedSeconds||0;
@@ -327,8 +330,25 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   }
   openSetup.resumeSavedSession=resumeSavedSession;
   openSetup.hasSavedSession=()=>!!readPersistedSession();
-  openSetup.shouldPromptForRecovery=()=>!suppressRecoveryPrompt&&!!readPersistedSession();
+  openSetup.isSavedSession=()=>readPersistedSession()?.status==="saved";
+  openSetup.getSavedSessionSummary=()=>{
+    const saved=readPersistedSession();
+    return saved?.status==="saved" ? {
+      name:saved.session.name,
+      elapsedSeconds:saved.elapsedSeconds||0,
+      completedSets:saved.session.exercises.reduce((n,e)=>n+e.sets.filter(s=>s.completed).length,0),
+      totalSets:saved.session.exercises.reduce((n,e)=>n+e.sets.length,0)
+    } : null;
+  };
+  openSetup.shouldPromptForRecovery=()=>!suppressRecoveryPrompt&&!!readPersistedSession()&&readPersistedSession().status!=="saved";
   openSetup.dismissRecoveryPrompt=()=>{suppressRecoveryPrompt=true;};
+  openSetup.discardSavedSession=()=>{
+    clearPersistedSession();
+    session=null;startedAt=0;elapsedBeforePause=0;restRemaining=0;
+    persistenceStatus="interrupted";
+    suppressRecoveryPrompt=true;
+    document.dispatchEvent(new Event("guided-session-discarded"));
+  };
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persistSession();});
   window.addEventListener("pagehide",persistSession);
   return openSetup;

@@ -1690,3 +1690,27 @@ body { padding-bottom: 112px; }
   border-bottom-color: rgba(52, 120, 229, .22);
 }
 .connection-status[hidden] { display: none; }
+
+
+/* v0.2.1.1 saved workout homepage card */
+.saved-workout-card {
+  display: flex; flex-direction: column; gap: 16px;
+  margin: 18px 0; padding: 22px;
+  border: 1px solid rgba(90, 160, 255, .38);
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(36, 91, 151, .28), rgba(18, 35, 57, .96));
+  box-shadow: 0 12px 34px rgba(0,0,0,.18);
+}
+.saved-workout-card[hidden] { display: none; }
+.saved-workout-copy .eyebrow { margin: 0 0 8px; color: #8fc5ff; }
+.saved-workout-copy h3 { margin: 0 0 7px; font-size: 21px; }
+.saved-workout-copy p:not(.eyebrow) { margin: 0; color: var(--muted); font-size: 13px; }
+.saved-workout-time { display: inline-block; margin-top: 12px; color: #b7d8ff; font-size: 12px; font-weight: 700; }
+.saved-workout-actions { display: grid; grid-template-columns: 1fr auto; gap: 9px; }
+.saved-workout-actions button { min-height: 46px; margin: 0; }
+.nav-workout.workout-disabled { opacity: .38; filter: grayscale(1); cursor: not-allowed; }
+.nav-workout:disabled { pointer-events: none; }
+@media (max-width: 420px) {
+  .saved-workout-card { padding: 18px; }
+  .saved-workout-actions { grid-template-columns: 1fr; }
+}
