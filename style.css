@@ -1643,3 +1643,12 @@ body { padding-bottom: 112px; }
 .guided-session-toast {
   z-index: 4000;
 }
+
+
+/* Manual logging shortcut in workout setup */
+.guided-manual-entry {
+  display: block;
+  width: 100%;
+  margin: 10px 0 0;
+  text-align: center;
+}

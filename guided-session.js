@@ -11,7 +11,7 @@ const schedule = {
   6:{name:"Recovery Day",exercises:[]}
 };
 
-export function initializeGuidedWorkout() {
+export function initializeGuidedWorkout(onManualEntry = () => {}) {
   let overlay, restScreen, countdown, completeScreen;
   let session=null, timerInterval=null, restInterval=null, restRemaining=0, paused=false;
   let activeExercise=0, activeSet=0, startedAt=0, elapsedBeforePause=0, timeLimit=60;
@@ -59,8 +59,12 @@ export function initializeGuidedWorkout() {
         <label for="guided-time-choice">Available time</label><select id="guided-time-choice" name="time"><option value="30">30 minutes</option><option value="45" selected>45 minutes</option><option value="60">60 minutes</option><option value="75">75 minutes</option><option value="90">90 minutes</option></select>
         <label for="guided-rest-choice">Rest between sets</label><select id="guided-rest-choice" name="rest"><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="40">40 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="120">2 minutes</option></select>
         <button class="guided-primary" type="submit">Start Workout</button>
-      </form></div><p class="guided-muted">Available time is a planning target, not a cutoff. You can finish at your own pace.</p>`;
+      </form><button type="button" class="guided-secondary guided-manual-entry" data-manual-entry>Log a Completed Workout</button></div><p class="guided-muted">Available time is a planning target, not a cutoff. You can finish at your own pace.</p>`;
     overlay.classList.add("active");
+    overlay.querySelector("[data-manual-entry]").addEventListener("click",()=>{
+      overlay.classList.remove("active");
+      onManualEntry();
+    });
     overlay.querySelector("[data-setup]").addEventListener("submit",e=>{
       e.preventDefault();const data=new FormData(e.currentTarget);const choice=data.get("workout");
       const workout=choice==="cardio"?{name:"Cardio / Other",exercises:["Cardio Session"]}:schedule[Number(choice)];
