@@ -1630,3 +1630,16 @@ body { padding-bottom: 112px; }
   .manual-entry-grid { grid-template-columns: 1fr; }
   .manual-exercise-title { align-items: stretch; flex-direction: column; }
 }
+
+
+/* Guided workout exit and completion actions */
+.guided-complete .guided-done-button {
+  display: inline-block;
+  width: auto;
+  min-width: 150px;
+  max-width: 220px;
+  padding: 12px 24px;
+}
+.guided-session-toast {
+  z-index: 4000;
+}

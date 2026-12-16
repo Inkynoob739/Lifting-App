@@ -147,7 +147,7 @@ export function initializeGuidedWorkout() {
     const exercises=session.exercises.map(e=>({name:e.name,sets:e.sets.filter(s=>s.completed).map(s=>({weight:Number(s.weight)||0,reps:Number(s.reps)||1}))})).filter(e=>e.sets.length);
     const durationSeconds=elapsed();
     if(!exercises.length){
-      completeScreen.innerHTML=`<h2>Session ended</h2><p class="guided-muted">No completed sets were saved.</p><button class="guided-primary" data-done>Return Home</button>`;
+      completeScreen.innerHTML=`<h2>Session ended</h2><p class="guided-muted">No completed sets were saved.</p><button class="guided-primary guided-done-button" data-done>Return Home</button>`;
       completeScreen.classList.add("active");
       completeScreen.querySelector("[data-done]").addEventListener("click",()=>{completeScreen.classList.remove("active");session=null;});
       return;
@@ -204,10 +204,36 @@ export function initializeGuidedWorkout() {
         <div class="guided-total">${formatTime(durationSeconds)}</div>
         <p class="guided-muted">${doneSets()} sets saved across ${exercises.length} exercises.</p>
         <p class="guided-muted">${prs.length?prs.length+" new personal record(s) detected.":"Your workout has been added to history and progress."}</p>
-        <button class="guided-primary" data-done>Done</button>`;
+        <button class="guided-primary guided-done-button" data-done>Done</button>`;
       completeScreen.querySelector("[data-done]").addEventListener("click",()=>{completeScreen.classList.remove("active");session=null;});
     });
   }
-  function exitSession(){if(!session){overlay.classList.remove("active");return;}if(confirm("Exit this session? Completed sets will not be saved unless you finish the session.")){stopTimers();overlay.classList.remove("active");restScreen.classList.remove("active");countdown.classList.remove("active");session=null;}}
+  function showExitToast(message){
+    let toast=document.getElementById("guided-session-toast");
+    if(!toast){
+      toast=document.createElement("div");
+      toast.id="guided-session-toast";
+      toast.className="app-toast guided-session-toast";
+      toast.setAttribute("role","status");
+      toast.setAttribute("aria-live","polite");
+      document.body.appendChild(toast);
+    }
+    toast.textContent=message;
+    toast.classList.remove("show");
+    void toast.offsetWidth;
+    toast.classList.add("show");
+    clearTimeout(toast.timeout);
+    toast.timeout=setTimeout(()=>toast.classList.remove("show"),3000);
+  }
+  function exitSession(){
+    if(!session){overlay.classList.remove("active");return;}
+    stopTimers();
+    overlay.classList.remove("active");
+    restScreen.classList.remove("active");
+    countdown.classList.remove("active");
+    completeScreen.classList.remove("active");
+    session=null;
+    showExitToast("Workout exited. Completed sets were not saved.");
+  }
   return openSetup;
 }
