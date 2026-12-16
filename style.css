@@ -1747,7 +1747,7 @@ body { padding-bottom: 112px; }
 .changelog-dialog button { width: 100%; min-height: 46px; }
 
 
-/* v0.2.4 workout completion celebration */
+/* v0.2.4.1 workout completion celebration */
 .workout-celebration {
   position: fixed; inset: 0; z-index: 8500; overflow: hidden;
   display: grid; place-items: center; pointer-events: none;
@@ -1791,7 +1791,7 @@ body { padding-bottom: 112px; }
 }
 
 
-/* v0.2.4 manual app update control */
+/* v0.2.4.1 manual app update control */
 .header-actions { display: flex; align-items: center; gap: 8px; }
 #home-button, #settings-button, #refresh-app-button {
   background: var(--surface); border: 1px solid var(--border); color: var(--text);
@@ -1803,3 +1803,7 @@ body { padding-bottom: 112px; }
 #refresh-app-button.is-refreshing span { display: inline-block; animation: liftio-refresh-spin .8s linear infinite; }
 @keyframes liftio-refresh-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { #refresh-app-button.is-refreshing span { animation: none; } }
+
+
+/* Temporary v0.2.4.1 update verification marker */
+.update-test-marker { display: inline-block; vertical-align: middle; margin-left: 5px; padding: 4px 6px; border: 1px solid rgba(96,165,250,.55); border-radius: 6px; color: #93c5fd; font-size: 9px; letter-spacing: .08em; font-weight: 700; }
