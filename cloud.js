@@ -190,9 +190,23 @@ async function syncDraftToCloud() {
 }
 
 export function initializeCloudSync() {
+  const retryCloudSync = () => {
+    if (navigator.onLine) syncCloudData();
+  };
+  window.addEventListener("online", retryCloudSync);
+  window.addEventListener("focus", retryCloudSync);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") retryCloudSync();
+  });
+
   document.addEventListener("workouts-updated", () => {
     clearTimeout(syncTimer);
     syncTimer = setTimeout(syncCloudData, 500);
+  });
+
+  document.addEventListener("workouts-local-saved", () => {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(retryCloudSync, 900);
   });
 
   document.addEventListener("draft-updated", () => {

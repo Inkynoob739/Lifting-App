@@ -39,7 +39,10 @@ function showPage(pageName) {
   document.getElementById(`${pageName}-section`).classList.add("active");
   const activeButton = document.querySelector(`.nav-button[data-page="${pageName}"]`);
   if (activeButton) activeButton.classList.add("active");
-  if (pageName === "home") renderHome();
+  if (pageName === "home") {
+    renderHome();
+    maybeShowRecoveryPrompt();
+  }
   if (pageName === "history") renderHistory();
   if (pageName === "progress") renderProgress();
   if (pageName === "calendar") renderCalendar();
@@ -70,7 +73,7 @@ addDataManagement();
 loadWorkout();
 renderHistory();
 renderHome();
-initializeAuth();
+initializeAuth();\nif (openGuidedWorkout.shouldPromptForRecovery()) maybeShowRecoveryPrompt();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -78,4 +81,35 @@ if ("serviceWorker" in navigator) {
       console.error("Service worker registration failed:", error);
     });
   });
+}
+function maybeShowRecoveryPrompt() {
+  if (!openGuidedWorkout.shouldPromptForRecovery()) return;
+  let dialog = document.getElementById("guided-recovery-dialog");
+  if (!dialog) {
+    dialog = document.createElement("div");
+    dialog.id = "guided-recovery-dialog";
+    dialog.className = "recovery-dialog-overlay";
+    dialog.innerHTML = `
+      <div class="recovery-dialog" role="dialog" aria-modal="true" aria-labelledby="recovery-title">
+        <p class="eyebrow">WORKOUT RECOVERY</p>
+        <h2 id="recovery-title">Oops! Unfinished workout</h2>
+        <p>It looks like you have an unfinished workout. Would you like to pick up where you left off?</p>
+        <div class="recovery-actions">
+          <button type="button" class="primary-button" data-resume>Resume Workout</button>
+          <button type="button" class="secondary-button" data-discard>Discard Workout</button>
+        </div>
+      </div>`;
+    document.body.appendChild(dialog);
+    dialog.querySelector("[data-resume]").addEventListener("click",()=>{
+      dialog.classList.remove("active");
+      openGuidedWorkout.dismissRecoveryPrompt();
+      openGuidedWorkout.resumeSavedSession();
+    });
+    dialog.querySelector("[data-discard]").addEventListener("click",()=>{
+      localStorage.removeItem("liftingAppActiveGuidedSession");
+      dialog.classList.remove("active");
+      openGuidedWorkout.dismissRecoveryPrompt();
+    });
+  }
+  dialog.classList.add("active");
 }

@@ -15,6 +15,24 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   let overlay, restScreen, countdown, completeScreen;
   let session=null, timerInterval=null, restInterval=null, restRemaining=0, paused=false;
   let activeExercise=0, activeSet=0, startedAt=0, elapsedBeforePause=0, timeLimit=60;
+  const ACTIVE_SESSION_KEY = "liftingAppActiveGuidedSession";
+  let suppressRecoveryPrompt = false;
+  const persistSession = () => {
+    if (!session) return;
+    try {
+      localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify({
+        session, activeExercise, activeSet, elapsedSeconds: elapsed(),
+        restRemaining, paused, savedAt: new Date().toISOString()
+      }));
+    } catch (error) { console.error("Could not persist guided session:", error); }
+  };
+  const clearPersistedSession = () => localStorage.removeItem(ACTIVE_SESSION_KEY);
+  const readPersistedSession = () => {
+    try {
+      const value = JSON.parse(localStorage.getItem(ACTIVE_SESSION_KEY));
+      return value?.session?.exercises?.length ? value : null;
+    } catch { return null; }
+  };
 
   const todayWorkout=()=>schedule[new Date().getDay()];
   const formatTime=seconds=>{const s=Math.max(0,Math.floor(seconds));return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;};
@@ -84,7 +102,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       session={name:workout.name,date:new Date().toISOString(),dateKey:getLocalDateKey(),restSeconds:Number(data.get("rest")),timeLimit:Number(data.get("time")),exercises:workout.exercises.map(name=>({name,sets:Array.from({length:3},()=>({weight:"",reps:"",completed:false}))}))};
       timeLimit=session.timeLimit;activeExercise=0;activeSet=0;elapsedBeforePause=0;startedAt=0;
       if(choice==="cardio"){session.exercises=[{name:"Cardio Session",sets:[{weight:"0",reps:"1",completed:false}]}];}
-      beginCountdown();
+      persistSession();\n      beginCountdown();
     });
   }
 
@@ -94,7 +112,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     const id=setInterval(()=>{n--;if(n<=0){clearInterval(id);countdown.classList.remove("active");startSession();}else display.textContent=n;},800);
   }
 
-  function startSession(){overlay.classList.add("active");startedAt=Date.now();timerInterval=setInterval(updateClock,1000);renderSession();}
+  function startSession(){overlay.classList.add("active");startedAt=Date.now();timerInterval=setInterval(()=>{updateClock();persistSession();},1000);renderSession();persistSession();}
   function updateClock(){const el=overlay?.querySelector("[data-clock]");if(el)el.textContent=formatTime(elapsed());}
 
   function renderSession(){
@@ -150,12 +168,12 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     return null;
   }
   function startRest(){
-    restRemaining=session.restSeconds;paused=false;restScreen.querySelector("[data-rest-pause]").textContent="Pause";
+    restRemaining=session.restSeconds;paused=false;persistSession();restScreen.querySelector("[data-rest-pause]").textContent="Pause";
     restScreen.querySelector("[data-rest-next]").textContent=`Next: ${session.exercises[activeExercise].name} · Set ${activeSet+1}`;
     restScreen.classList.add("active");updateRestClock();
     restInterval=setInterval(()=>{if(paused)return;restRemaining--;updateRestClock();if(restRemaining<=0)endRest();},1000);
   }
-  function updateRestClock(){restScreen.querySelector("[data-rest-clock]").textContent=formatTime(restRemaining);}
+  function updateRestClock(){restScreen.querySelector("[data-rest-clock]").textContent=formatTime(restRemaining);persistSession();}
   function endRest(){clearInterval(restInterval);restInterval=null;restScreen.classList.remove("active");renderSession();}
   function togglePause(){paused=!paused;restScreen.querySelector("[data-rest-pause]").textContent=paused?"Resume":"Pause";}
   function showMessage(message){let el=overlay.querySelector("[data-inline-message]");if(!el){el=document.createElement("p");el.dataset.inlineMessage="true";el.className="guided-muted";overlay.querySelector("[data-content]").prepend(el);}el.textContent=message;}
@@ -166,7 +184,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     if(!exercises.length){
       completeScreen.innerHTML=`<h2>Session ended</h2><p class="guided-muted">No completed sets were saved.</p><button class="guided-primary guided-done-button" data-done>Return Home</button>`;
       completeScreen.classList.add("active");
-      completeScreen.querySelector("[data-done]").addEventListener("click",()=>{completeScreen.classList.remove("active");session=null;});
+      completeScreen.querySelector("[data-done]").addEventListener("click",()=>{completeScreen.classList.remove("active");session=null;clearPersistedSession();});
       return;
     }
 
@@ -213,7 +231,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       const updated=[...workouts,workout];
       const {workoutPRs}=getPersonalRecordData(updated);
       const prs=workoutPRs.get(workout.id)||[];
-      saveWorkouts(updated);clearDraft();
+      saveWorkouts(updated);clearDraft();clearPersistedSession();
       document.dispatchEvent(new Event("workouts-updated"));
       completeScreen.innerHTML=`
         <div class="guided-label">SESSION SAVED</div>

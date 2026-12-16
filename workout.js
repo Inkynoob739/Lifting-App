@@ -496,43 +496,85 @@ function showToast(message) {
 
 // Save the completed workout
 function finishWorkout() {
-  let incompleteSet = false;
   if (!currentWorkout) return;
 
-  const exerciseCards = document.querySelectorAll(".exercise-card");
   const exercises = [];
+  let validationMessage = "";
 
-  exerciseCards.forEach(card => {
-    const name = card.dataset.exercise;
+  for (const card of document.querySelectorAll(".exercise-card")) {
+    const name = card.dataset.exercise?.trim();
     const sets = [];
 
-    if (incompleteSet) {
-      showToast("Please confirm or clear all entered sets");
-      return;
+    for (const row of card.querySelectorAll(".set-row")) {
+      const inputs = row.querySelectorAll("input");
+      const weightValue = inputs[0].value.trim();
+      const repsValue = inputs[1].value.trim();
+
+      if (weightValue === "" && repsValue === "") continue;
+
+      const weight = Number(weightValue);
+      const reps = Number(repsValue);
+
+      if (weightValue === "" || repsValue === "") {
+        validationMessage = "Finish or clear every partially entered set.";
+        break;
+      }
+      if (!Number.isFinite(weight) || weight < 0) {
+        validationMessage = "Weight must be a valid nonnegative number.";
+        break;
+      }
+      if (!Number.isInteger(reps) || reps <= 0) {
+        validationMessage = "Reps must be a positive whole number.";
+        break;
+      }
+      if (row.dataset.completed !== "true") {
+        validationMessage = "Confirm or clear every entered set before saving.";
+        break;
+      }
+
+      sets.push({ weight, reps });
     }
-    
-   card.querySelectorAll(".set-row").forEach(row => {
-  const inputs = row.querySelectorAll("input");
 
-  const weightValue = inputs[0].value.trim();
-  const repsValue = inputs[1].value.trim();
+    if (validationMessage) break;
+    if (sets.length) exercises.push({ name, sets });
+  }
 
-  if (weightValue === "" && repsValue === "") return;
-
-  if (row.dataset.completed !== "true") {
-    incompleteSet = true;
+  if (validationMessage) {
+    showToast(validationMessage);
+    return;
+  }
+  if (!exercises.length) {
+    showToast("Enter at least one completed set before saving.");
     return;
   }
 
-  sets.push({
-    weight: Number(weightValue),
-    reps: Number(repsValue)
-  });
-});
-    if (sets.length > 0) {
-      exercises.push({ name, sets });
-    }
-  });
+  const difficultySlider = document.getElementById("workout-difficulty");
+  const notesInput = document.getElementById("workout-notes");
+  const completedWorkout = {
+    id: createWorkoutId(),
+    ...currentWorkout,
+    completedAt: new Date().toISOString(),
+    exercises,
+    difficulty: difficultySlider?.dataset.rated === "true" ? Number(difficultySlider.value) : null,
+    notes: notesInput?.value.trim() || ""
+  };
+
+  const updatedWorkouts = [...getSavedWorkouts(), completedWorkout];
+  const { workoutPRs } = getPersonalRecordData(updatedWorkouts);
+  const newPRs = workoutPRs.get(completedWorkout.id) || [];
+
+  saveWorkouts(updatedWorkouts);
+  clearDraft();
+  triggerHaptic("finish");
+  currentWorkout = null;
+  loadWorkout();
+  document.getElementById("workout-status").textContent = "Saved";
+  document.dispatchEvent(new Event("workouts-updated"));
+
+  showToast(newPRs.length
+    ? `New personal record${newPRs.length > 1 ? "s" : ""}! ${newPRs.length} achieved`
+    : "Workout saved successfully");
+}
 
   if (exercises.length === 0) {
     showToast("Enter at least one completed set before saving");
