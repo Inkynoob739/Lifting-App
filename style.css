@@ -1745,3 +1745,47 @@ body { padding-bottom: 112px; }
 .changelog-dialog li { margin: 9px 0; color: var(--text); font-size: 13px; line-height: 1.5; }
 .changelog-dialog .changelog-version { color: #93c5fd; font-weight: 700; }
 .changelog-dialog button { width: 100%; min-height: 46px; }
+
+
+/* v0.2.3 workout completion celebration */
+.workout-celebration {
+  position: fixed; inset: 0; z-index: 8500; overflow: hidden;
+  display: grid; place-items: center; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(16, 42, 70, .42), transparent 68%);
+  animation: workout-celebration-fade 2.7s ease forwards;
+}
+.workout-celebration-copy {
+  position: relative; z-index: 2; padding: 22px 30px; text-align: center;
+  border: 1px solid rgba(147, 197, 253, .45); border-radius: 22px;
+  background: rgba(8, 25, 44, .92); box-shadow: 0 18px 60px rgba(0,0,0,.36);
+  animation: workout-celebration-pop .55s cubic-bezier(.2,1.5,.4,1) both;
+}
+.workout-celebration-copy .celebration-emoji { display: block; margin-bottom: 8px; font-size: 42px; }
+.workout-celebration-copy h2 { margin: 0; color: #f8fbff; font-size: clamp(25px, 7vw, 34px); letter-spacing: .04em; }
+.workout-celebration-copy p { margin: 8px 0 0; color: #b9d9ff; font-size: 13px; font-weight: 650; }
+.workout-confetti {
+  position: absolute; top: -14px; left: var(--confetti-left); width: 9px; height: 15px;
+  border-radius: 2px; background: var(--confetti-color);
+  opacity: 0; transform: translate3d(0,-20px,0) rotate(0deg);
+  animation: workout-confetti-fall var(--confetti-duration) var(--confetti-delay) ease-in forwards;
+}
+.workout-confetti:nth-child(3n) { width: 7px; height: 7px; border-radius: 50%; }
+.workout-confetti:nth-child(4n) { width: 5px; height: 17px; }
+@keyframes workout-confetti-fall {
+  0% { opacity: 0; transform: translate3d(0,-20px,0) rotate(0deg); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--confetti-drift),105vh,0) rotate(var(--confetti-spin)); }
+}
+@keyframes workout-celebration-pop {
+  0% { opacity: 0; transform: scale(.72) translateY(12px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes workout-celebration-fade {
+  0%, 72% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workout-celebration { animation: none; }
+  .workout-celebration-copy { animation: none; }
+  .workout-confetti { display: none; }
+}

@@ -1,8 +1,8 @@
-const CACHE_NAME = "liftio-v0.2.2.2";
+const CACHE_NAME = "liftio-v0.2.3";
 const SUPABASE_MODULE = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const APP_SHELL = [
-  "./", "./index.html", "./style.css?v=0.2.2.2", "./manifest.json?v=0.2.2.2",
-  "./app.js?v=0.2.2.2", "./changelog.js", "./workout.js", "./guided-session.js", "./home.js",
+  "./", "./index.html", "./style.css?v=0.2.3", "./manifest.json?v=0.2.3",
+  "./app.js?v=0.2.3", "./changelog.js", "./celebration.js", "./workout.js", "./guided-session.js", "./home.js",
   "./history.js", "./progress.js", "./calendar.js", "./nutrition.js",
   "./storage.js", "./records.js", "./backup.js", "./auth.js", "./cloud.js",
   "./icons/favicon.svg", "./icons/icon-192.png", "./icons/icon-512.png"

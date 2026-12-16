@@ -1,6 +1,6 @@
 import { supabase, getSession } from "./cloud.js";
 
-const VERSION = "0.2.2.2";
+const VERSION = "0.2.3";
 const STORAGE_PREFIX = "liftioChangelogDismissed:";
 
 function wasDismissed(user) {
@@ -21,12 +21,13 @@ function showChangelog(user) {
     overlay.className = "changelog-overlay";
     overlay.innerHTML = `
       <section class="changelog-dialog" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
-        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.2.2</span></p>
-        <h2 id="changelog-title">A smoother workout session.</h2>
+        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.3</span></p>
+        <h2 id="changelog-title">A more rewarding finish.</h2>
         <ul>
           <li>Added tactile feedback when completing sets on supported phones.</li>
           <li>Rest timers now preserve their actual remaining time when you leave and resume the app.</li>
           <li>Skipped or completed rest periods no longer restart after recovery.</li>
+          <li>Added a celebratory finish with confetti, a cheerful fanfare, and extra haptic feedback when every set is complete.</li>
           <li>Improved iPhone home-screen update checks so new app versions load more reliably.</li>
         </ul>
         <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>

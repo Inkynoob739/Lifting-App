@@ -1,4 +1,5 @@
 import { createWorkoutId, getSavedWorkouts, saveWorkouts, clearDraft, getLocalDateKey } from "./storage.js";
+import { celebrateWorkout } from "./celebration.js";
 import { getPersonalRecordData } from "./records.js";
 
 const schedule = {
@@ -170,7 +171,13 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       head.addEventListener("click",toggle);head.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();}});
       list.appendChild(card);
     });
-    content.querySelector("[data-finish]").addEventListener("click",()=>finishSession(false));
+    const finishButton=content.querySelector("[data-finish]");
+    finishButton.addEventListener("click",()=>finishSession(false));
+    const finishHapticLabel=document.createElement("label");
+    finishHapticLabel.htmlFor="liftio-haptic-switch";
+    finishHapticLabel.className="guided-haptic-label";
+    finishHapticLabel.setAttribute("aria-hidden","true");
+    finishButton.appendChild(finishHapticLabel);
     updateClock();
   }
 
@@ -232,6 +239,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   }
   function showMessage(message){let el=overlay.querySelector("[data-inline-message]");if(!el){el=document.createElement("p");el.dataset.inlineMessage="true";el.className="guided-muted";overlay.querySelector("[data-content]").prepend(el);}el.textContent=message;}
   function finishSession(complete){
+    if(complete) celebrateWorkout();
     stopTimers();restScreen.classList.remove("active");countdown.classList.remove("active");overlay.classList.remove("active");
     const exercises=session.exercises.map(e=>({name:e.name,sets:e.sets.filter(s=>s.completed).map(s=>({weight:Number(s.weight)||0,reps:Number(s.reps)||1}))})).filter(e=>e.sets.length);
     const durationSeconds=elapsed();
