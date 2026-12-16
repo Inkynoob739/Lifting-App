@@ -1,6 +1,6 @@
 import { supabase, getSession } from "./cloud.js";
 
-const VERSION = "0.2.7.3"
+const VERSION = "0.2.8"
 const STORAGE_PREFIX = "liftioChangelogDismissed:";
 
 function wasDismissed(user) {
@@ -21,21 +21,14 @@ function showChangelog(user) {
     overlay.className = "changelog-overlay";
     overlay.innerHTML = `
       <section class="changelog-dialog" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
-        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.7.3</span></p>
-        <h2 id="changelog-title">A smoother workout experience.</h2>
+        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.8</span></p>
+        <h2 id="changelog-title">More reliable app updates.</h2>
         <ul>
-          <li>History is now sorted by the workout date, including manually entered sessions.</li>
-          <li>Reorganized Settings into General, Data, and Updates.</li>
-          <li>Made guided-workout break timers optional and configurable.</li>
-          <li>Improved set progression so completing a set keeps the active exercise in focus.</li>
-          <li>Added cardio removal and the ability to add cardio while editing workout history.</li>
-          <li>Added a confirmation dialog before discarding a saved workout from the homepage, preventing accidental deletion.</li>
-          <li>Improved contrast and styling for the in-workout discard confirmation button.</li>
-          <li>Improved workout exit confirmation, countdown isolation, and timer resets.</li>
-          <li>Refined the History editor for iPhone screens and made break-timer controls easier to access.</li>
-          <li>Added previous-session weight and rep suggestions, with a setting to turn recommendations off.</li>
-        </ul>
-        <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>
+          <li>Changed app resource loading to prefer the latest online files while retaining offline cached fallbacks.</li>
+          <li>Improved service-worker activation and removed outdated LIFTIO caches after an update.</li>
+          <li>Added an explicit version check so the update screen no longer reports success without confirmation from the active worker.</li>
+          <li>Improved update status messages when iOS cannot verify or activate the newest release.</li>
+        </ul>       <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>
       </section>`;
     document.body.appendChild(overlay);
     overlay.querySelector("[data-dismiss-changelog]").addEventListener("click", async () => {

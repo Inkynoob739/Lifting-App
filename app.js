@@ -34,7 +34,10 @@ document.getElementById("home-button").addEventListener("click", () => {
   showPage("home");
 });
 
-// Manual update check. Only reload when this check discovers a new worker.
+// Keep the app's code version aligned with index.html and the active service worker.
+const APP_VERSION = "0.2.8";
+
+// Manual update check. The active worker must confirm its version before we report success.
 const refreshAppButton = document.getElementById("check-for-updates-button");
 if (refreshAppButton) {
   refreshAppButton.addEventListener("click", async () => {
@@ -49,78 +52,54 @@ if (refreshAppButton) {
     showRefreshStatus("Checking for LIFTIO updates…");
 
     try {
-      const registration = "serviceWorker" in navigator
-        ? await navigator.serviceWorker.getRegistration("./")
-        : null;
-
-      if (!registration) {
-        showRefreshStatus("App updates aren't available in this browser.");
+      if (!("serviceWorker" in navigator)) {
+        showRefreshStatus("Service-worker updates aren't supported in this browser.");
         return;
       }
 
-      let discoveredWorker = null;
-      const onUpdateFound = () => {
-        discoveredWorker = registration.installing;
-      };
+      const registration = await navigator.serviceWorker.getRegistration("./");
+      if (!registration) {
+        showRefreshStatus("LIFTIO's update service isn't registered yet. Close and reopen the app while online, then try again.");
+        return;
+      }
 
-      registration.addEventListener("updatefound", onUpdateFound, { once: true });
+      const previousController = navigator.serviceWorker.controller;
       await registration.update();
 
-      if (!discoveredWorker) {
-        showRefreshStatus(`You're already on the latest version (${getAppVersion()}).`);
-        refreshAppButton.disabled = false;
-        refreshAppButton.classList.remove("is-refreshing");
-        refreshAppButton.textContent = "↻ Check for updates";
-        return;
+      let worker = registration.installing || registration.waiting;
+      if (worker) {
+        showRefreshStatus("Update found. Installing the latest LIFTIO…");
+
+        if (registration.waiting === worker) {
+          worker.postMessage({ type: "SKIP_WAITING" });
+        }
+
+        await waitForWorkerActivation(worker);
       }
 
-      showRefreshStatus("Update found. Installing the latest LIFTIO…");
-      const worker = discoveredWorker;
+      const activeWorker = registration.active || navigator.serviceWorker.controller;
+      const activeVersion = activeWorker ? await readWorkerVersion(activeWorker) : null;
 
-      if (worker.state === "installed" && registration.waiting === worker) {
-        worker.postMessage({ type: "SKIP_WAITING" });
-      } else if (worker.state === "activating" || worker.state === "activated") {
-        // The service worker's install handler calls skipWaiting(), so it may
-        // already be activating by the time update() resolves.
+      if (activeWorker && previousController && activeWorker !== previousController) {
+        await waitForController(activeWorker, 8000);
+        if (navigator.serviceWorker.controller === activeWorker) {
+          showRefreshStatus("Update installed. Reloading LIFTIO…");
+          window.location.reload();
+          return;
+        }
+      }
+
+      if (activeVersion === APP_VERSION) {
+        showRefreshStatus(`LIFTIO is up to date (v${APP_VERSION}).`);
+      } else if (activeVersion) {
+        showRefreshStatus(`The active app worker reports v${activeVersion}, but this page expects v${APP_VERSION}. Close LIFTIO completely and reopen it while online.`);
       } else {
-        await new Promise((resolve, reject) => {
-          const timeout = window.setTimeout(() => {
-            worker.removeEventListener("statechange", onStateChange);
-            reject(new Error("Update installation timed out"));
-          }, 15000);
-
-          const onStateChange = () => {
-            if (worker.state === "installed") {
-              clearTimeout(timeout);
-              worker.removeEventListener("statechange", onStateChange);
-              if (registration.waiting === worker) {
-                worker.postMessage({ type: "SKIP_WAITING" });
-              }
-              resolve();
-            } else if (worker.state === "activating" || worker.state === "activated") {
-              clearTimeout(timeout);
-              worker.removeEventListener("statechange", onStateChange);
-              resolve();
-            } else if (worker.state === "redundant") {
-              clearTimeout(timeout);
-              worker.removeEventListener("statechange", onStateChange);
-              reject(new Error("The update could not be installed"));
-            }
-          };
-
-          worker.addEventListener("statechange", onStateChange);
-          onStateChange();
-        });
+        showRefreshStatus("The update check finished, but iOS didn't confirm the active app version. Close LIFTIO completely and reopen it while online.");
       }
-
-      // The global controllerchange handler reloads the page when the new
-      // worker takes control. This timeout is only a fallback for that event.
-      window.setTimeout(() => {
-        if (worker.state === "activated") window.location.reload();
-      }, 2500);
     } catch (error) {
       console.error("Manual app update failed:", error);
-      showRefreshStatus("Couldn't install the update. Please try again when your connection is stable.");
+      showRefreshStatus("Couldn't verify or install the update. Please try again when your connection is stable.");
+    } finally {
       refreshAppButton.disabled = false;
       refreshAppButton.classList.remove("is-refreshing");
       refreshAppButton.textContent = "↻ Check for updates";
@@ -128,6 +107,88 @@ if (refreshAppButton) {
   });
 }
 
+function readWorkerVersion(worker) {
+  return new Promise(resolve => {
+    if (!worker || typeof MessageChannel === "undefined") {
+      resolve(null);
+      return;
+    }
+
+    const channel = new MessageChannel();
+    const timeout = window.setTimeout(() => {
+      channel.port1.close();
+      resolve(null);
+    }, 2500);
+
+    channel.port1.onmessage = event => {
+      window.clearTimeout(timeout);
+      channel.port1.close();
+      resolve(event.data?.version || null);
+    };
+
+    try {
+      worker.postMessage({ type: "GET_VERSION" }, [channel.port2]);
+    } catch (error) {
+      window.clearTimeout(timeout);
+      channel.port1.close();
+      resolve(null);
+    }
+  });
+}
+
+function waitForWorkerActivation(worker) {
+  return new Promise((resolve, reject) => {
+    if (worker.state === "activated") {
+      resolve();
+      return;
+    }
+    if (worker.state === "redundant") {
+      reject(new Error("The update worker became redundant"));
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      worker.removeEventListener("statechange", onStateChange);
+      reject(new Error("Update installation timed out"));
+    }, 30000);
+
+    const onStateChange = () => {
+      if (worker.state === "activated") {
+        window.clearTimeout(timeout);
+        worker.removeEventListener("statechange", onStateChange);
+        resolve();
+      } else if (worker.state === "redundant") {
+        window.clearTimeout(timeout);
+        worker.removeEventListener("statechange", onStateChange);
+        reject(new Error("The update could not be installed"));
+      }
+    };
+
+    worker.addEventListener("statechange", onStateChange);
+    onStateChange();
+  });
+}
+
+function waitForController(worker, timeoutMs) {
+  if (navigator.serviceWorker.controller === worker) return Promise.resolve();
+
+  return new Promise(resolve => {
+    const timeout = window.setTimeout(() => {
+      navigator.serviceWorker.removeEventListener("controllerchange", onChange);
+      resolve();
+    }, timeoutMs);
+
+    const onChange = () => {
+      if (navigator.serviceWorker.controller === worker) {
+        window.clearTimeout(timeout);
+        navigator.serviceWorker.removeEventListener("controllerchange", onChange);
+        resolve();
+      }
+    };
+
+    navigator.serviceWorker.addEventListener("controllerchange", onChange);
+  });
+}
 const recommendationSetting = document.getElementById("recommendations-setting");
 if (recommendationSetting) {
   recommendationSetting.checked = localStorage.getItem("liftioRecommendExercises") !== "false";
