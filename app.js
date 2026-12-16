@@ -9,6 +9,7 @@ import { renderCalendar } from "./calendar.js";
 import { renderNutrition } from "./nutrition.js";
 import { initializeAuth } from "./auth.js";
 import { initializeGuidedWorkout } from "./guided-session.js";
+import { initializeChangelog } from "./changelog.js";
 
 document.querySelectorAll(".nav-button").forEach(button => {
   button.addEventListener("click", () => {
@@ -81,6 +82,7 @@ renderHistory();
 renderHome();
 updateSavedWorkoutHomeCard();
 initializeAuth();
+initializeChangelog();
 if (openGuidedWorkout.shouldPromptForRecovery()) maybeShowRecoveryPrompt();
 
 if ("serviceWorker" in navigator) {

@@ -1718,3 +1718,30 @@ body { padding-bottom: 112px; }
   .saved-workout-card { padding: 18px; }
   .saved-workout-actions { grid-template-columns: 1fr; }
 }
+
+
+/* v0.2.2.1 haptic switch hit-area and What's New dialog */
+.guided-primary { position: relative; }
+.guided-haptic-label {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: pointer;
+}
+.changelog-overlay {
+  position: fixed; inset: 0; z-index: 7000; display: none;
+  place-items: center; padding: 20px;
+  background: rgba(3, 10, 20, .78); backdrop-filter: blur(5px);
+}
+.changelog-overlay.active { display: grid; }
+.changelog-dialog {
+  width: min(100%, 420px); padding: 24px; border-radius: 18px;
+  background: var(--surface); border: 1px solid var(--border);
+  box-shadow: 0 20px 70px rgba(0,0,0,.4);
+}
+.changelog-dialog h2 { margin: 5px 0 10px; font-size: 23px; }
+.changelog-dialog p { color: var(--muted); font-size: 13px; line-height: 1.55; }
+.changelog-dialog ul { padding-left: 20px; margin: 14px 0 22px; }
+.changelog-dialog li { margin: 9px 0; color: var(--text); font-size: 13px; line-height: 1.5; }
+.changelog-dialog .changelog-version { color: #93c5fd; font-weight: 700; }
+.changelog-dialog button { width: 100%; min-height: 46px; }

@@ -15,6 +15,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   let overlay, restScreen, countdown, completeScreen;
   let session=null, timerInterval=null, restInterval=null, restRemaining=0, paused=false;
   let activeExercise=0, activeSet=0, startedAt=0, elapsedBeforePause=0, timeLimit=60;
+  let restEndsAt=0, restActive=false;
   let persistenceStatus = "interrupted";
   const ACTIVE_SESSION_KEY = "liftingAppActiveGuidedSession";
   let suppressRecoveryPrompt = false;
@@ -23,7 +24,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     try {
       localStorage.setItem(ACTIVE_SESSION_KEY, JSON.stringify({
         session, activeExercise, activeSet, elapsedSeconds: elapsed(),
-        restRemaining, paused, status: persistenceStatus, savedAt: new Date().toISOString()
+        restRemaining, restActive, restEndsAt, paused, status: persistenceStatus, savedAt: new Date().toISOString()
       }));
     } catch (error) { console.error("Could not persist guided session:", error); }
   };
@@ -51,6 +52,17 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     countdown=document.createElement("div"); countdown.className="guided-countdown"; countdown.innerHTML=`<div class="guided-label">GET READY</div><div class="guided-count-number" data-count>3</div><p class="guided-muted">Your workout is about to begin</p>`;
     completeScreen=document.createElement("div"); completeScreen.className="guided-complete";
     document.body.append(overlay,restScreen,countdown,completeScreen);
+    let hapticSwitch = document.getElementById("liftio-haptic-switch");
+    if (!hapticSwitch) {
+      hapticSwitch = document.createElement("input");
+      hapticSwitch.type = "checkbox";
+      hapticSwitch.setAttribute("switch", "");
+      hapticSwitch.id = "liftio-haptic-switch";
+      hapticSwitch.setAttribute("aria-hidden", "true");
+      hapticSwitch.tabIndex = -1;
+      hapticSwitch.style.cssText = "position:fixed;left:-100px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;";
+      document.body.appendChild(hapticSwitch);
+    }
     overlay.querySelector("[data-close]").addEventListener("click",exitSession);
     restScreen.querySelector("[data-rest-skip]").addEventListener("click",endRest);
     restScreen.querySelector("[data-rest-pause]").addEventListener("click",togglePause);
@@ -62,7 +74,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     session=null;
     startedAt=0;
     elapsedBeforePause=0;
-    restRemaining=0;
+    restRemaining=0;restEndsAt=0;restActive=false;
     paused=false;
     timeLimit=45;
     ensureUI();
@@ -142,7 +154,13 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
           inputs[1].addEventListener("input",()=>{set.reps=inputs[1].value;persistSession();});
           if(j===activeSet&&!set.completed){
             const btn=document.createElement("button");btn.className="guided-primary";btn.textContent="Complete Set";btn.style.gridColumn="2 / 4";
-            btn.addEventListener("click",()=>completeSet(i,j,row));row.appendChild(btn);
+            btn.addEventListener("click",()=>completeSet(i,j,row));
+            const hapticLabel=document.createElement("label");
+            hapticLabel.htmlFor="liftio-haptic-switch";
+            hapticLabel.className="guided-haptic-label";
+            hapticLabel.setAttribute("aria-hidden","true");
+            btn.appendChild(hapticLabel);
+            row.appendChild(btn);
           }else if(set.completed){const label=document.createElement("small");label.textContent="✓ Complete · editable";label.style.gridColumn="2 / 4";row.appendChild(label);}
           rows.appendChild(row);
         });
@@ -159,6 +177,10 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   function completeSet(exerciseIndex,setIndex,row){
     const inputs=row.querySelectorAll("input");const weight=inputs[0].value.trim();const reps=inputs[1].value.trim();
     if(!weight||!reps||!Number.isFinite(Number(weight))||!Number.isFinite(Number(reps))||Number(weight)<0||Number(reps)<=0||!Number.isInteger(Number(reps))){showMessage("Enter a valid weight and rep count.");return;}
+    // Android browsers that support the Vibration API get a short pulse.
+    // On iOS, the real tap on the overlaid native switch label can trigger
+    // the system's switch haptic without relying on a scripted click.
+    try { if (typeof navigator.vibrate === "function") navigator.vibrate(18); } catch {}
     session.exercises[exerciseIndex].sets[setIndex]={weight:Number(weight),reps:Number(reps),completed:true};
     activeExercise=exerciseIndex;activeSet=setIndex+1;
     persistSession();
@@ -172,15 +194,42 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     for(let i=0;i<session.exercises.length;i++)for(let j=0;j<session.exercises[i].sets.length;j++)if(!session.exercises[i].sets[j].completed)return {exercise:i,set:j};
     return null;
   }
-  function startRest(){
-    restRemaining=session.restSeconds;paused=false;persistSession();restScreen.querySelector("[data-rest-pause]").textContent="Pause";
+  function startRest(initialRemaining=session.restSeconds, initiallyPaused=false){
+    clearInterval(restInterval);
+    restRemaining=Math.max(0,Math.ceil(initialRemaining));
+    if(restRemaining<=0){endRest();return;}
+    restActive=true;
+    paused=initiallyPaused;
+    restEndsAt=paused?0:Date.now()+restRemaining*1000;
+    persistSession();
+    restScreen.querySelector("[data-rest-pause]").textContent=paused?"Resume":"Pause";
     restScreen.querySelector("[data-rest-next]").textContent=`Next: ${session.exercises[activeExercise].name} · Set ${activeSet+1}`;
     restScreen.classList.add("active");updateRestClock();
-    restInterval=setInterval(()=>{if(paused)return;restRemaining--;updateRestClock();if(restRemaining<=0)endRest();},1000);
+    restInterval=setInterval(()=>{
+      if(paused)return;
+      restRemaining=Math.max(0,Math.ceil((restEndsAt-Date.now())/1000));
+      updateRestClock();
+      if(restRemaining<=0)endRest();
+    },250);
   }
   function updateRestClock(){restScreen.querySelector("[data-rest-clock]").textContent=formatTime(restRemaining);persistSession();}
-  function endRest(){clearInterval(restInterval);restInterval=null;restScreen.classList.remove("active");renderSession();}
-  function togglePause(){paused=!paused;restScreen.querySelector("[data-rest-pause]").textContent=paused?"Resume":"Pause";}
+  function endRest(){
+    clearInterval(restInterval);restInterval=null;
+    restRemaining=0;restEndsAt=0;restActive=false;paused=false;
+    restScreen.classList.remove("active");
+    renderSession();persistSession();
+  }
+  function togglePause(){
+    if(!paused){
+      if(restEndsAt)restRemaining=Math.max(0,Math.ceil((restEndsAt-Date.now())/1000));
+      paused=true;restEndsAt=0;
+      if(restRemaining<=0){endRest();return;}
+    }else{
+      paused=false;restEndsAt=Date.now()+restRemaining*1000;
+    }
+    restScreen.querySelector("[data-rest-pause]").textContent=paused?"Resume":"Pause";
+    updateRestClock();
+  }
   function showMessage(message){let el=overlay.querySelector("[data-inline-message]");if(!el){el=document.createElement("p");el.dataset.inlineMessage="true";el.className="guided-muted";overlay.querySelector("[data-content]").prepend(el);}el.textContent=message;}
   function finishSession(complete){
     stopTimers();restScreen.classList.remove("active");countdown.classList.remove("active");overlay.classList.remove("active");
@@ -268,10 +317,14 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   }
   function exitSession(){
     if(!session){overlay.classList.remove("active");return;}
+    if(restActive && !paused && restEndsAt) {
+      restRemaining=Math.max(0,Math.ceil((restEndsAt-Date.now())/1000));
+      if(restRemaining<=0){restRemaining=0;restEndsAt=0;restActive=false;}
+    }
     stopTimers();
     elapsedBeforePause=elapsed();
     startedAt=0;
-    restScreen.classList.remove("active");
+    if(!restActive) restScreen.classList.remove("active");
     countdown.classList.remove("active");
     completeScreen.classList.remove("active");
     persistSession();
@@ -290,7 +343,8 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       startedAt=Date.now();
       timerInterval=setInterval(()=>{updateClock();persistSession();},1000);
       renderSession();
-      if(restRemaining>0)startRest();
+      if(restActive && restRemaining>0)startRest(restRemaining, paused);
+      else { restRemaining=0;restEndsAt=0;restActive=false;paused=false;restScreen.classList.remove("active");persistSession(); }
     });
     overlay.querySelector("[data-save-exit]").addEventListener("click",()=>{
       elapsedBeforePause=elapsed();startedAt=0;persistenceStatus="saved";persistSession();
@@ -300,7 +354,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       document.dispatchEvent(new Event("guided-session-saved"));
     });
     overlay.querySelector("[data-discard]").addEventListener("click",()=>{
-      clearPersistedSession();session=null;startedAt=0;elapsedBeforePause=0;persistenceStatus="interrupted";
+      clearPersistedSession();session=null;startedAt=0;elapsedBeforePause=0;restRemaining=0;restEndsAt=0;restActive=false;persistenceStatus="interrupted";
       overlay.classList.remove("active");suppressRecoveryPrompt=true;
       showExitToast("Unfinished workout discarded.");
       document.dispatchEvent(new Event("guided-session-discarded"));
@@ -317,8 +371,15 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     activeSet=saved.activeSet||0;
     elapsedBeforePause=saved.elapsedSeconds||0;
     startedAt=Date.now();
-    restRemaining=saved.restRemaining||0;
-    paused=false;
+    restActive=!!saved.restActive;
+    paused=!!saved.paused;
+    restRemaining=restActive
+      ? (paused ? Math.max(0,saved.restRemaining||0)
+        : saved.restEndsAt ? Math.max(0,Math.ceil((saved.restEndsAt-Date.now())/1000))
+        : Math.max(0,saved.restRemaining||0))
+      : 0;
+    restEndsAt=0;
+    if(restRemaining<=0){restRemaining=0;restActive=false;paused=false;}
     timeLimit=session.timeLimit||45;
     ensureUI();
     completeScreen.classList.remove("active");
@@ -326,7 +387,8 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     overlay.classList.add("active");
     renderSession();
     timerInterval=setInterval(()=>{updateClock();persistSession();},1000);
-    if(restRemaining>0)startRest();
+    if(restActive && restRemaining>0)startRest(restRemaining, paused);
+    else { restRemaining=0;restEndsAt=0;restActive=false;paused=false;restScreen.classList.remove("active"); }
     persistSession();
     document.dispatchEvent(new Event("guided-session-resumed"));
     return true;
@@ -347,7 +409,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   openSetup.dismissRecoveryPrompt=()=>{suppressRecoveryPrompt=true;};
   openSetup.discardSavedSession=()=>{
     clearPersistedSession();
-    session=null;startedAt=0;elapsedBeforePause=0;restRemaining=0;
+    session=null;startedAt=0;elapsedBeforePause=0;restRemaining=0;restEndsAt=0;restActive=false;
     persistenceStatus="interrupted";
     suppressRecoveryPrompt=true;
     document.dispatchEvent(new Event("guided-session-discarded"));
