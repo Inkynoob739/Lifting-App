@@ -70,10 +70,13 @@ if (splashScreen) {
 }
 
 addDataManagement();
+initializeConnectionStatus();
 loadWorkout();
 renderHistory();
 renderHome();
-initializeAuth();\nif (openGuidedWorkout.shouldPromptForRecovery()) maybeShowRecoveryPrompt();
+initializeAuth();
+if (openGuidedWorkout.shouldPromptForRecovery()) maybeShowRecoveryPrompt();
+if (openGuidedWorkout.shouldPromptForRecovery()) maybeShowRecoveryPrompt();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

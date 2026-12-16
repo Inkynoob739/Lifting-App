@@ -102,7 +102,8 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       session={name:workout.name,date:new Date().toISOString(),dateKey:getLocalDateKey(),restSeconds:Number(data.get("rest")),timeLimit:Number(data.get("time")),exercises:workout.exercises.map(name=>({name,sets:Array.from({length:3},()=>({weight:"",reps:"",completed:false}))}))};
       timeLimit=session.timeLimit;activeExercise=0;activeSet=0;elapsedBeforePause=0;startedAt=0;
       if(choice==="cardio"){session.exercises=[{name:"Cardio Session",sets:[{weight:"0",reps:"1",completed:false}]}];}
-      persistSession();\n      beginCountdown();
+      persistSession();
+      beginCountdown();
     });
   }
 
@@ -135,8 +136,8 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
           const row=document.createElement("div");row.className="guided-set-row"+(set.completed?" done":"");
           row.innerHTML=`<span>Set ${j+1}</span><input type="number" min="0" step="0.5" placeholder="Weight" aria-label="Weight for set ${j+1}" value="${set.weight}"><input type="number" min="1" step="1" placeholder="Reps" aria-label="Reps for set ${j+1}" value="${set.reps}">`;
           const inputs=row.querySelectorAll("input");
-          inputs[0].addEventListener("input",()=>{set.weight=inputs[0].value;});
-          inputs[1].addEventListener("input",()=>{set.reps=inputs[1].value;});
+          inputs[0].addEventListener("input",()=>{set.weight=inputs[0].value;persistSession();});
+          inputs[1].addEventListener("input",()=>{set.reps=inputs[1].value;persistSession();});
           if(j===activeSet&&!set.completed){
             const btn=document.createElement("button");btn.className="guided-primary";btn.textContent="Complete Set";btn.style.gridColumn="2 / 4";
             btn.addEventListener("click",()=>completeSet(i,j,row));row.appendChild(btn);
@@ -155,12 +156,13 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
 
   function completeSet(exerciseIndex,setIndex,row){
     const inputs=row.querySelectorAll("input");const weight=inputs[0].value.trim();const reps=inputs[1].value.trim();
-    if(!weight||!reps||Number(weight)<0||Number(reps)<=0||!Number.isInteger(Number(reps))){showMessage("Enter a valid weight and rep count.");return;}
+    if(!weight||!reps||!Number.isFinite(Number(weight))||!Number.isFinite(Number(reps))||Number(weight)<0||Number(reps)<=0||!Number.isInteger(Number(reps))){showMessage("Enter a valid weight and rep count.");return;}
     session.exercises[exerciseIndex].sets[setIndex]={weight:Number(weight),reps:Number(reps),completed:true};
     activeExercise=exerciseIndex;activeSet=setIndex+1;
     const next=nextIncomplete();
     if(!next){finishSession(true);return;}
     activeExercise=next.exercise;activeSet=next.set;
+    persistSession();
     renderSession();startRest();
   }
   function nextIncomplete(){
@@ -182,6 +184,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     const exercises=session.exercises.map(e=>({name:e.name,sets:e.sets.filter(s=>s.completed).map(s=>({weight:Number(s.weight)||0,reps:Number(s.reps)||1}))})).filter(e=>e.sets.length);
     const durationSeconds=elapsed();
     if(!exercises.length){
+      clearPersistedSession();
       completeScreen.innerHTML=`<h2>Session ended</h2><p class="guided-muted">No completed sets were saved.</p><button class="guided-primary guided-done-button" data-done>Return Home</button>`;
       completeScreen.classList.add("active");
       completeScreen.querySelector("[data-done]").addEventListener("click",()=>{completeScreen.classList.remove("active");session=null;clearPersistedSession();});
@@ -231,7 +234,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       const updated=[...workouts,workout];
       const {workoutPRs}=getPersonalRecordData(updated);
       const prs=workoutPRs.get(workout.id)||[];
-      saveWorkouts(updated);clearDraft();clearPersistedSession();
+      saveWorkouts(updated);clearDraft();clearPersistedSession();clearPersistedSession();
       document.dispatchEvent(new Event("workouts-updated"));
       completeScreen.innerHTML=`
         <div class="guided-label">SESSION SAVED</div>
@@ -263,12 +266,69 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
   function exitSession(){
     if(!session){overlay.classList.remove("active");return;}
     stopTimers();
-    overlay.classList.remove("active");
     restScreen.classList.remove("active");
     countdown.classList.remove("active");
     completeScreen.classList.remove("active");
-    session=null;
-    showExitToast("Workout exited. Completed sets were not saved.");
+    persistSession();
+    overlay.querySelector("[data-content]").innerHTML = `
+      <div class="guided-label">LEAVE WORKOUT?</div>
+      <h2 class="guided-title">Your session is still in progress.</h2>
+      <p class="guided-muted">You can continue now, save your place for later, or discard this session.</p>
+      <div class="guided-panel guided-exit-actions">
+        <button class="guided-primary" data-continue>Continue Workout</button>
+        <button class="guided-secondary" data-save-exit>Save &amp; Exit</button>
+        <button class="guided-secondary guided-discard" data-discard>Discard Workout</button>
+      </div>`;
+    overlay.classList.add("active");
+    overlay.querySelector("[data-continue]").addEventListener("click",()=>{
+      overlay.classList.remove("active");
+      startedAt=Date.now();
+      timerInterval=setInterval(()=>{updateClock();persistSession();},1000);
+      renderSession();
+      if(restRemaining>0)startRest();
+    });
+    overlay.querySelector("[data-save-exit]").addEventListener("click",()=>{
+      elapsedBeforePause=elapsed();startedAt=0;persistSession();
+      overlay.classList.remove("active");
+      suppressRecoveryPrompt=true;
+      showExitToast("Workout saved. You can resume it from the homepage.");
+      document.dispatchEvent(new Event("guided-session-saved"));
+    });
+    overlay.querySelector("[data-discard]").addEventListener("click",()=>{
+      clearPersistedSession();session=null;startedAt=0;elapsedBeforePause=0;
+      overlay.classList.remove("active");suppressRecoveryPrompt=true;
+      showExitToast("Unfinished workout discarded.");
+      document.dispatchEvent(new Event("guided-session-discarded"));
+    });
   }
+
+  function resumeSavedSession(){
+    const saved=readPersistedSession();
+    if(!saved) return false;
+    stopTimers();
+    session=saved.session;
+    activeExercise=Math.min(saved.activeExercise||0,session.exercises.length-1);
+    activeSet=saved.activeSet||0;
+    elapsedBeforePause=saved.elapsedSeconds||0;
+    startedAt=Date.now();
+    restRemaining=saved.restRemaining||0;
+    paused=false;
+    timeLimit=session.timeLimit||45;
+    ensureUI();
+    completeScreen.classList.remove("active");
+    countdown.classList.remove("active");
+    overlay.classList.add("active");
+    renderSession();
+    timerInterval=setInterval(()=>{updateClock();persistSession();},1000);
+    if(restRemaining>0)startRest();
+    persistSession();
+    return true;
+  }
+  openSetup.resumeSavedSession=resumeSavedSession;
+  openSetup.hasSavedSession=()=>!!readPersistedSession();
+  openSetup.shouldPromptForRecovery=()=>!suppressRecoveryPrompt&&!!readPersistedSession();
+  openSetup.dismissRecoveryPrompt=()=>{suppressRecoveryPrompt=true;};
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persistSession();});
+  window.addEventListener("pagehide",persistSession);
   return openSetup;
 }
