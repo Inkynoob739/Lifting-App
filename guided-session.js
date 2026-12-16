@@ -62,8 +62,21 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       </form><button type="button" class="guided-secondary guided-manual-entry" data-manual-entry>Log a Completed Workout</button></div><p class="guided-muted">Available time is a planning target, not a cutoff. You can finish at your own pace.</p>`;
     overlay.classList.add("active");
     overlay.querySelector("[data-manual-entry]").addEventListener("click",()=>{
-      overlay.classList.remove("active");
-      onManualEntry();
+      const choices=Object.entries(schedule).filter(([,w])=>w.exercises.length);
+      const choiceMarkup=choices.map(([day,w])=>`<button type="button" class="guided-secondary guided-manual-choice" data-manual-workout="${day}">${w.name}</button>`).join("");
+      overlay.querySelector("[data-content]").innerHTML=`
+        <div class="guided-label">MANUAL ENTRY</div>
+        <h2 class="guided-title">Which workout are you logging?</h2>
+        <p class="guided-muted">Choose a workout to open the original workout-entry screen.</p>
+        <div class="guided-panel guided-manual-choices">${choiceMarkup}</div>
+        <button type="button" class="guided-secondary guided-manual-back" data-manual-back>← Back</button>`;
+      overlay.querySelectorAll("[data-manual-workout]").forEach(button=>{
+        button.addEventListener("click",()=>{
+          overlay.classList.remove("active");
+          onManualEntry(button.dataset.manualWorkout);
+        });
+      });
+      overlay.querySelector("[data-manual-back]").addEventListener("click",openSetup);
     });
     overlay.querySelector("[data-setup]").addEventListener("submit",e=>{
       e.preventDefault();const data=new FormData(e.currentTarget);const choice=data.get("workout");

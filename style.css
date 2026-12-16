@@ -1652,3 +1652,10 @@ body { padding-bottom: 112px; }
   margin: 10px 0 0;
   text-align: center;
 }
+
+
+/* Manual workout selection */
+.guided-manual-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.guided-manual-choice { min-height: 52px; }
+.guided-manual-back { width: 100%; margin-top: 8px; }
+@media (max-width: 380px) { .guided-manual-choices { grid-template-columns: 1fr; } }

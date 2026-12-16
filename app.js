@@ -20,7 +20,10 @@ document.querySelectorAll(".nav-button").forEach(button => {
   });
 });
 
-const openGuidedWorkout = initializeGuidedWorkout(() => showPage("workout", true));
+const openGuidedWorkout = initializeGuidedWorkout(selectedDay => {
+  loadWorkout(Number(selectedDay));
+  showPage("workout");
+});
 
 document.getElementById("settings-button").addEventListener("click", () => {
   showPage("settings");
@@ -30,7 +33,7 @@ document.getElementById("home-button").addEventListener("click", () => {
   showPage("home");
 });
 
-function showPage(pageName, openManualEntry = false) {
+function showPage(pageName) {
   document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
   document.querySelectorAll(".nav-button").forEach(button => button.classList.remove("active"));
   document.getElementById(`${pageName}-section`).classList.add("active");
@@ -41,14 +44,6 @@ function showPage(pageName, openManualEntry = false) {
   if (pageName === "progress") renderProgress();
   if (pageName === "calendar") renderCalendar();
   if (pageName === "nutrition") renderNutrition();
-  if (pageName === "workout" && openManualEntry) {
-    const manualToggle = document.querySelector("[data-manual-toggle]");
-    if (manualToggle) {
-      const manualForm = document.querySelector("[data-manual-form]");
-      if (manualForm?.hidden) manualToggle.click();
-      document.querySelector(".manual-entry-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  }
 }
 
 document.addEventListener("workouts-updated", refreshWorkoutViews);
