@@ -176,6 +176,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
         if (expanded) {
           const equipment = card.querySelector("[data-cardio-equipment]");
           const duration = card.querySelector("[data-cardio-duration]");
+          duration.value = exercise.durationMinutes || "";
           equipment.value = exercise.equipment || "Treadmill";
           card.querySelector("[data-cardio-save]").addEventListener("click", () => {
             const minutes = Number(duration.value);
