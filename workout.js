@@ -168,6 +168,7 @@ export function loadWorkout() {
         Take the opportunity to recover.
       </div>
     `;
+    addManualEntrySection(exerciseList);
     return;
   }
 
@@ -195,6 +196,173 @@ export function loadWorkout() {
   finishButton.addEventListener("click", finishWorkout);
 
   exerciseList.appendChild(finishButton);
+  addManualEntrySection(exerciseList);
+}
+
+// Manual logging for workouts completed outside the guided session
+function addManualEntrySection(container) {
+  const section = document.createElement("section");
+  section.className = "manual-entry-card";
+  section.innerHTML = `
+    <div class="manual-entry-heading">
+      <div>
+        <p class="eyebrow">MISSED THE APP?</p>
+        <h3>Already completed a workout?</h3>
+        <p>Manual Entry: Log a session you did earlier.</p>
+      </div>
+    </div>
+    <button type="button" class="manual-entry-toggle" data-manual-toggle>＋ Add Manual Entry</button>
+    <form class="manual-entry-form" data-manual-form hidden>
+      <label>Workout name
+        <input name="workoutName" type="text" maxlength="60" placeholder="e.g. Upper Body" required>
+      </label>
+      <div class="manual-entry-grid">
+        <label>Workout date
+          <input name="workoutDate" type="date" value="${getLocalDateKey()}" required>
+        </label>
+        <label>Duration (minutes)
+          <input name="duration" type="number" min="1" max="600" step="1" placeholder="Optional">
+        </label>
+      </div>
+      <div class="manual-entry-exercises" data-manual-exercises></div>
+      <button type="button" class="manual-add-exercise" data-add-exercise>＋ Add Exercise</button>
+      <div class="manual-entry-feedback">
+        <h4>Workout Feedback <span>(optional)</span></h4>
+        <div class="difficulty-heading">
+          <label for="manual-difficulty">Difficulty</label>
+          <span data-manual-difficulty-value>Not rated</span>
+        </div>
+        <input type="range" id="manual-difficulty" min="1" max="10" step="1" value="5" data-rated="false">
+        <div class="difficulty-labels"><span>Very Easy</span><span>Moderate</span><span>Very Hard</span></div>
+        <label for="manual-notes">Notes</label>
+        <textarea id="manual-notes" rows="3" placeholder="Anything worth remembering?"></textarea>
+      </div>
+      <button type="submit" class="primary-button">Save Manual Workout</button>
+    </form>
+  `;
+  container.appendChild(section);
+
+  const form = section.querySelector("[data-manual-form]");
+  const exercises = section.querySelector("[data-manual-exercises]");
+  const toggle = section.querySelector("[data-manual-toggle]");
+  const slider = section.querySelector("#manual-difficulty");
+  const difficultyValue = section.querySelector("[data-manual-difficulty-value]");
+
+  toggle.addEventListener("click", () => {
+    form.hidden = !form.hidden;
+    toggle.textContent = form.hidden ? "＋ Add Manual Entry" : "− Close Manual Entry";
+  });
+
+  function addManualSet(setContainer) {
+    const row = document.createElement("div");
+    row.className = "manual-set-row";
+    row.innerHTML = `
+      <input type="number" min="0" step="0.5" placeholder="Weight (lb)" aria-label="Set weight">
+      <input type="number" min="1" step="1" placeholder="Reps" aria-label="Set reps">
+      <button type="button" aria-label="Remove set">×</button>
+    `;
+    row.querySelector("button").addEventListener("click", () => row.remove());
+    setContainer.appendChild(row);
+  }
+
+  function addManualExercise() {
+    const card = document.createElement("div");
+    card.className = "manual-exercise-card";
+    card.innerHTML = `
+      <div class="manual-exercise-title">
+        <input type="text" maxlength="60" placeholder="Exercise name" aria-label="Exercise name" required>
+        <button type="button" class="manual-remove-exercise" aria-label="Remove exercise">Remove</button>
+      </div>
+      <div class="manual-set-list"></div>
+      <button type="button" class="manual-add-set">＋ Add Set</button>
+    `;
+    const setList = card.querySelector(".manual-set-list");
+    card.querySelector(".manual-add-set").addEventListener("click", () => addManualSet(setList));
+    card.querySelector(".manual-remove-exercise").addEventListener("click", () => card.remove());
+    addManualSet(setList);
+    exercises.appendChild(card);
+  }
+
+  section.querySelector("[data-add-exercise]").addEventListener("click", addManualExercise);
+  addManualExercise();
+
+  slider.addEventListener("input", () => {
+    slider.dataset.rated = "true";
+    const value = Number(slider.value);
+    const label = value <= 3 ? "Very Easy" : value === 4 ? "Easy" : value <= 6 ? "Moderate" : value <= 8 ? "Hard" : "Very Hard";
+    difficultyValue.textContent = `${value}/10 · ${label}`;
+  });
+
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const name = form.elements.workoutName.value.trim();
+    const date = form.elements.workoutDate.value;
+    if (!name || !date) {
+      showToast("Enter a workout name and date.");
+      return;
+    }
+
+    const loggedExercises = [];
+    let invalid = false;
+    exercises.querySelectorAll(".manual-exercise-card").forEach(card => {
+      const exerciseName = card.querySelector(".manual-exercise-title input").value.trim();
+      const sets = [];
+      card.querySelectorAll(".manual-set-row").forEach(row => {
+        const inputs = row.querySelectorAll("input");
+        const weight = inputs[0].value.trim();
+        const reps = inputs[1].value.trim();
+        if (!weight && !reps) return;
+        if (!exerciseName || !weight || !reps || !Number.isFinite(Number(weight)) ||
+            Number(weight) < 0 || !Number.isInteger(Number(reps)) || Number(reps) <= 0) {
+          invalid = true;
+          return;
+        }
+        sets.push({ weight: Number(weight), reps: Number(reps) });
+      });
+      if (sets.length) loggedExercises.push({ name: exerciseName, sets });
+    });
+
+    if (invalid) {
+      showToast("Check each exercise name, weight, and rep count.");
+      return;
+    }
+    if (!loggedExercises.length) {
+      showToast("Add at least one exercise with a completed set.");
+      return;
+    }
+
+    const workoutDate = new Date(`${date}T12:00:00`).toISOString();
+    const duration = Number(form.elements.duration.value);
+    const workout = {
+      id: createWorkoutId(),
+      name,
+      date: workoutDate,
+      completedAt: workoutDate,
+      exercises: loggedExercises,
+      difficulty: slider.dataset.rated === "true" ? Number(slider.value) : null,
+      notes: section.querySelector("#manual-notes").value.trim()
+    };
+    if (Number.isFinite(duration) && duration > 0) workout.durationSeconds = duration * 60;
+
+    const updated = [...getSavedWorkouts(), workout];
+    const { workoutPRs } = getPersonalRecordData(updated);
+    const newPRs = workoutPRs.get(workout.id) || [];
+    saveWorkouts(updated);
+    document.dispatchEvent(new Event("workouts-updated"));
+    showToast(newPRs.length
+      ? `Manual workout saved · ${newPRs.length} new personal record${newPRs.length > 1 ? "s" : ""}!`
+      : "Manual workout saved successfully.");
+
+    form.reset();
+    form.elements.workoutDate.value = getLocalDateKey();
+    slider.value = 5;
+    slider.dataset.rated = "false";
+    difficultyValue.textContent = "Not rated";
+    exercises.innerHTML = "";
+    addManualExercise();
+    form.hidden = true;
+    toggle.textContent = "＋ Add Manual Entry";
+  });
 }
 
 // Create an exercise card

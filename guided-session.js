@@ -38,7 +38,18 @@ export function initializeGuidedWorkout() {
   }
 
   function openSetup(){
+    stopTimers();
+    session=null;
+    startedAt=0;
+    elapsedBeforePause=0;
+    restRemaining=0;
+    paused=false;
+    timeLimit=45;
     ensureUI();
+    completeScreen.classList.remove("active");
+    completeScreen.innerHTML="";
+    restScreen.classList.remove("active");
+    countdown.classList.remove("active");
     const today=todayWorkout();
     const options=Object.entries(schedule).filter(([,w])=>w.exercises.length).map(([day,w])=>`<option value="${day}" ${w.name===today.name?"selected":""}>${w.name}${w.name===today.name?" · Today":""}</option>`).join("");
     overlay.querySelector("[data-content]").innerHTML=`
