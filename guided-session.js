@@ -159,6 +159,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
     if(!weight||!reps||!Number.isFinite(Number(weight))||!Number.isFinite(Number(reps))||Number(weight)<0||Number(reps)<=0||!Number.isInteger(Number(reps))){showMessage("Enter a valid weight and rep count.");return;}
     session.exercises[exerciseIndex].sets[setIndex]={weight:Number(weight),reps:Number(reps),completed:true};
     activeExercise=exerciseIndex;activeSet=setIndex+1;
+    persistSession();
     const next=nextIncomplete();
     if(!next){finishSession(true);return;}
     activeExercise=next.exercise;activeSet=next.set;
@@ -281,7 +282,7 @@ export function initializeGuidedWorkout(onManualEntry = () => {}) {
       </div>`;
     overlay.classList.add("active");
     overlay.querySelector("[data-continue]").addEventListener("click",()=>{
-      overlay.classList.remove("active");
+      overlay.classList.add("active");
       startedAt=Date.now();
       timerInterval=setInterval(()=>{updateClock();persistSession();},1000);
       renderSession();
