@@ -40,6 +40,7 @@ export async function initializePersonalization() {
     const session = await getSession();
     const metadata = session?.user?.user_metadata || {};
     if (session?.user) {
+      settings.accountName = metadata.full_name || metadata.name || "";
       const hasCloudSettings = ["liftio_display_name","liftio_greeting_enabled","liftio_message_enabled"].some(key => metadata[key] !== undefined);
       if (hasCloudSettings) {
         settings = {

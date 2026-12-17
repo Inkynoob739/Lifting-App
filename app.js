@@ -257,6 +257,7 @@ initializeConnectionStatus();
 loadWorkout();
 renderHistory();
 renderHome();
+window.setInterval(renderHome, 60000);
 updateSavedWorkoutHomeCard();
 initializeAuth();
 initializePersonalization();
