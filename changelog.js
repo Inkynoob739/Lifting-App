@@ -1,6 +1,6 @@
 import { supabase, getSession } from "./cloud.js";
 
-const VERSION = "0.3.0";
+const VERSION = "0.3.1";
 const STORAGE_PREFIX = "liftioChangelogDismissed:";
 
 function wasDismissed(user) {
@@ -21,12 +21,12 @@ function showChangelog(user) {
     overlay.className = "changelog-overlay";
     overlay.innerHTML = `
       <section class="changelog-dialog" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
-        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.3.0</span></p>
-        <h2 id="changelog-title">A more personal, streamlined LIFTIO experience.</h2>
+        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.3.1</span></p>
+        <h2>A more personal, streamlined LIFTIO experience.</h2>
         <ul>
-          <li>Introduced a redesigned Dashboard with time-based greetings, recent activity, and scheduled-workout completion feedback.</li>
-          <li>Added Personalization settings for display name and greeting preferences, plus a first-run onboarding flow.</li>
-          <li>Existing guest workout history and cloud-sync records are retained; onboarding never requires an account.</li>
+          <li>Added a one-time onboarding exception for a designated existing account.</li>
+          <li>Kept the normal onboarding eligibility and skip behavior unchanged for all other accounts.</li>
+          <li>Account identification uses a one-way hash rather than embedding the raw account UUID in the app.</li>
           <li>Existing workout history, guest data, and cloud-sync records are preserved.</li>
         </ul>
         <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>
