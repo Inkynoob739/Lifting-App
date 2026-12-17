@@ -44,7 +44,7 @@ export async function initializePersonalization() {
       if (hasCloudSettings) {
         settings = {
           displayName: metadata.liftio_display_name ?? settings.displayName,
-          accountName: metadata.full_name || metadata.name || session.user.email?.split("@")[0] || "",
+          accountName: metadata.full_name || metadata.name || "",
           greetingEnabled: metadata.liftio_greeting_enabled ?? settings.greetingEnabled,
           messageEnabled: metadata.liftio_message_enabled ?? settings.messageEnabled
         };
@@ -60,6 +60,7 @@ export async function initializePersonalization() {
   const update = () => {
     settings = {
       displayName: name?.value.trim().slice(0,32) || "",
+      accountName: settings.accountName || "",
       greetingEnabled: greeting?.checked !== false,
       messageEnabled: message?.checked !== false
     };
@@ -78,7 +79,7 @@ export async function initializePersonalization() {
       if (metadata.liftio_display_name !== undefined) {
         settings = {
           displayName: metadata.liftio_display_name || "",
-          accountName: metadata.full_name || metadata.name || session.user.email?.split("@")[0] || "",
+          accountName: metadata.full_name || metadata.name || "",
           greetingEnabled: metadata.liftio_greeting_enabled !== false,
           messageEnabled: metadata.liftio_message_enabled !== false
         };

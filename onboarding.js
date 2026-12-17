@@ -53,6 +53,11 @@ function renderAccountChoices() {
   content.querySelector("[data-guest]").addEventListener("click",finish);
 }
 export async function initializeOnboarding() {
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_IN" && session?.user && localStorage.getItem(COMPLETE_KEY) === "true" && session.user.user_metadata?.liftio_onboarding_complete !== true) {
+      supabase.auth.updateUser({ data:{ liftio_onboarding_complete:true } });
+    }
+  });
   try {
     const session=await getSession();
     if(session?.user || localStorage.getItem(COMPLETE_KEY)==="true" || getSavedWorkouts().length>0) {
