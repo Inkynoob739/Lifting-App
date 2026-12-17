@@ -1958,3 +1958,53 @@ body { padding-bottom: 112px; }
 @media (max-width: 360px) {
   .saved-workout-confirm-actions { grid-template-columns: 1fr; }
 }
+
+
+/* v0.3.0 dashboard, navigation, onboarding and personalization */
+.dashboard-greeting { margin: 4px 0 22px; }
+.dashboard-greeting h2 { margin: 0 0 7px; font-size: clamp(25px, 6vw, 31px); letter-spacing: -.035em; }
+.dashboard-greeting > p:last-child { margin: 0; color: var(--muted); font-size: 13px; }
+.dashboard-today-card { display:flex; flex-direction:column; gap:15px; margin:18px 0; padding:18px; background:linear-gradient(145deg,rgba(38,91,151,.22),var(--surface)); border:1px solid rgba(96,165,250,.28); border-radius:16px; }
+.dashboard-today-card h3 { font-size:21px; margin:4px 0 6px; }
+.dashboard-today-card p:not(.eyebrow) { color:var(--muted); font-size:12px; margin:0; }
+.dashboard-start-button { min-height:49px; width:100%; font-size:14px; }
+.home-completion-state { padding:12px 13px; border:1px solid rgba(74,222,128,.24); border-radius:10px; background:rgba(74,222,128,.08); color:#86efac; font-size:12px; line-height:1.5; font-weight:700; }
+.home-completion-state[hidden], .dashboard-start-button[hidden] { display:none; }
+.recent-activity-card { margin:18px 0 6px; padding:16px; background:var(--surface); border:1px solid var(--border); border-radius:14px; }
+.recent-activity-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:13px; }
+.recent-activity-heading h3 { margin:0; font-size:15px; }
+.recent-activity-heading .eyebrow { margin-bottom:4px; }
+.text-button { border:0; background:transparent; color:var(--accent); font-size:11px; font-weight:700; padding:8px 0 8px 8px; }
+#recent-activity-content strong { font-size:13px; }
+#recent-activity-content p { color:var(--muted); font-size:11px; margin:5px 0 0; }
+.muted-copy { color:var(--muted); font-size:12px; margin:0; }
+.bottom-nav { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.nav-button[data-page="home"] .nav-icon { width:24px; height:24px; }
+.nav-button[data-page="home"].active { color:var(--accent); }
+.nav-button.nav-workout { transform:translateY(-5px); }
+.nav-button.nav-workout:active { transform:translateY(-5px) scale(.97); }
+#settings-section > p { margin-bottom:20px; }
+.personalization-field { display:flex; flex-direction:column; gap:8px; margin:8px 0 17px; color:var(--text); font-size:12px; font-weight:700; }
+.personalization-field input { width:100%; min-height:43px; padding:10px 12px; color:var(--text); background:var(--surface-light); border:1px solid var(--border); border-radius:8px; font-size:16px; }
+.personalization-field input:focus { outline:1px solid var(--accent); border-color:var(--accent); }
+#settings-personalization .setting-row { padding:12px 0; border-top:1px solid var(--border); }
+.setting-feedback { min-height:0; margin:8px 0 0 !important; font-size:11px !important; }
+.settings-version { margin:0; color:var(--muted); font-size:11px; }
+#settings-account .account-panel { margin-top:14px; }
+.onboarding-overlay { position:fixed; inset:0; z-index:12000; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(3,9,18,.88); backdrop-filter:blur(8px); }
+.onboarding-overlay.active { display:flex; }
+.onboarding-card { width:min(100%,440px); padding:25px; background:var(--surface); border:1px solid var(--border); border-radius:20px; box-shadow:0 22px 70px rgba(0,0,0,.48); }
+.onboarding-brand { color:var(--accent); font-weight:900; font-size:13px; letter-spacing:.18em; margin-bottom:24px; }
+.onboarding-card h2 { font-size:26px; line-height:1.15; margin:7px 0 12px; }
+.onboarding-card p:not(.eyebrow) { color:var(--muted); font-size:13px; line-height:1.6; }
+.onboarding-progress { display:flex; gap:6px; margin:20px 0; }
+.onboarding-progress span { height:4px; flex:1; border-radius:9px; background:var(--surface-light); }
+.onboarding-progress span.active { background:var(--accent); }
+.onboarding-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:20px; }
+.onboarding-actions button { min-height:46px; }
+.onboarding-actions .onboarding-continue { grid-column:1/-1; }
+.onboarding-skip { display:block; margin:14px auto 0; padding:8px; color:var(--muted); border:0; background:transparent; font-size:11px; }
+.onboarding-account-actions { display:grid; gap:9px; margin-top:20px; }
+.onboarding-account-actions button { min-height:47px; }
+@media (max-width:380px) { .nav-button { font-size:10px; } .bottom-nav { padding-left:5px; padding-right:5px; gap:2px; } .onboarding-card { padding:21px; } }
+@media (prefers-reduced-motion:reduce) { .nav-button.nav-workout,.nav-button.nav-workout:active { transform:none; } }

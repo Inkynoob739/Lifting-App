@@ -1,6 +1,6 @@
 import { supabase, getSession } from "./cloud.js";
 
-const VERSION = "0.2.8.1";
+const VERSION = "0.3.0";
 const STORAGE_PREFIX = "liftioChangelogDismissed:";
 
 function wasDismissed(user) {
@@ -21,13 +21,13 @@ function showChangelog(user) {
     overlay.className = "changelog-overlay";
     overlay.innerHTML = `
       <section class="changelog-dialog" role="dialog" aria-modal="true" aria-labelledby="changelog-title">
-        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.2.8.1</span></p>
-        <h2 id="changelog-title">Update checker verification build.</h2>
+        <p class="eyebrow">WHAT'S NEW <span class="changelog-version">v0.3.0</span></p>
+        <h2 id="changelog-title">A more personal, streamlined LIFTIO experience.</h2>
         <ul>
-          <li>Small verification release to test whether the iOS Home Screen app detects, installs, and reports a newer service-worker version.</li>
-          <li>Kept the v0.2.8 update-system changes in place; this build primarily advances the app and worker version to v0.2.8.1.</li>
-          <li>Use Settings → Check for updates to verify that the active worker reports v0.2.8.1 after installation.</li>
-          <li>No workout features or stored workout data are changed by this test release.</li>
+          <li>Introduced a redesigned Dashboard with time-based greetings, recent activity, and scheduled-workout completion feedback.</li>
+          <li>Kept the v0.2.8 update-system changes in place; this build primarily advances the app and worker version to v0.3.0.</li>
+          <li>Use Settings → Check for updates to verify that the active worker reports v0.3.0 after installation.</li>
+          <li>Existing workout history, guest data, and cloud-sync records are preserved.</li>
         </ul>
         <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>
       </section>`;

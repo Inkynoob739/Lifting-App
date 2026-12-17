@@ -10,6 +10,8 @@ import { renderNutrition } from "./nutrition.js";
 import { initializeAuth } from "./auth.js";
 import { initializeGuidedWorkout } from "./guided-session.js";
 import { initializeChangelog } from "./changelog.js";
+import { initializePersonalization } from "./personalization.js";
+import { initializeOnboarding } from "./onboarding.js";
 
 document.querySelectorAll(".nav-button").forEach(button => {
   button.addEventListener("click", () => {
@@ -30,12 +32,8 @@ document.getElementById("settings-button").addEventListener("click", () => {
   showPage("settings");
 });
 
-document.getElementById("home-button").addEventListener("click", () => {
-  showPage("home");
-});
-
 // Keep the app's code version aligned with index.html and the active service worker.
-const APP_VERSION = "0.2.8.1";
+const APP_VERSION = "0.3.0";
 
 // Manual update check. The active worker must confirm its version before we report success.
 const refreshAppButton = document.getElementById("check-for-updates-button");
@@ -189,6 +187,13 @@ function waitForController(worker, timeoutMs) {
     navigator.serviceWorker.addEventListener("controllerchange", onChange);
   });
 }
+document.getElementById("start-workout-button")?.addEventListener("click", () => openGuidedWorkout());
+document.getElementById("recent-activity-link")?.addEventListener("click", () => showPage("history"));
+document.addEventListener("liftio-open-account", () => {
+  showPage("settings");
+  document.getElementById("settings-account")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
 const recommendationSetting = document.getElementById("recommendations-setting");
 if (recommendationSetting) {
   recommendationSetting.checked = localStorage.getItem("liftioRecommendExercises") !== "false";
@@ -252,6 +257,8 @@ renderHistory();
 renderHome();
 updateSavedWorkoutHomeCard();
 initializeAuth();
+initializePersonalization();
+initializeOnboarding();
 initializeChangelog();
 if (openGuidedWorkout.shouldPromptForRecovery()) maybeShowRecoveryPrompt();
 

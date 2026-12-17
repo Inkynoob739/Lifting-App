@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg?v=0.2.8.1">
-  <link rel="shortcut icon" type="image/svg+xml" href="./icons/favicon.svg?v=0.2.8.1">
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg?v=0.3.0">
+  <link rel="shortcut icon" type="image/svg+xml" href="./icons/favicon.svg?v=0.3.0">
   <meta name="theme-color" content="#0b192b">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -19,29 +19,40 @@
       if (draft && draft.dateKey === today) document.documentElement.classList.add("skip-splash");
     } catch (error) {}
   </script>
-  <link rel="stylesheet" href="style.css?v=0.2.8.1">
-  <link rel="manifest" href="manifest.json?v=0.2.8.1">
-  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=0.2.8.1">
+  <link rel="stylesheet" href="style.css?v=0.3.0">
+  <link rel="manifest" href="manifest.json?v=0.3.0">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=0.3.0">
 </head>
 <body>
   <div id="splash-screen" aria-label="LIFTIO" role="status">
-    <img class="splash-logo" src="./icons/icon-512.png?v=0.2.8.1" alt="">
+    <img class="splash-logo" src="./icons/icon-512.png?v=0.3.0" alt="">
     <div class="splash-title">LIFTIO</div><div class="splash-subtitle">Developed by Cole Jubar</div>
   </div>
   <header class="app-header">
-    <div><h1>LIFTIO <span class="app-version">v0.2.8.1</span></h1></div>
+    <div><h1>LIFTIO <span class="app-version">v0.3.0</span></h1></div>
     <div class="header-actions">
-      <button id="home-button" aria-label="Home" title="Home"><svg class="ui-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.8.1#home"></use></svg></button>
-      <button id="settings-button" aria-label="Settings" title="Settings"><svg class="ui-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.8.1#settings"></use></svg></button>
+      <button id="settings-button" aria-label="Settings" title="Settings"><svg class="ui-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.3.0#settings"></use></svg></button>
     </div>
   </header>
   <div id="connection-status" class="connection-status" role="status" aria-live="polite" hidden></div>
   <main>
     <section id="home-section" class="page active">
-      <div class="home-welcome"><p class="eyebrow">WELCOME BACK</p><h2>Ready to make progress?</h2></div>
-      <div class="streak-card"><div class="streak-flame" aria-hidden="true"><svg class="streak-icon" focusable="false"><use href="./icons/ui-icons.svg?v=0.2.8.1#streak"></use></svg></div><div class="streak-copy"><p class="eyebrow">CONSISTENCY STREAK</p><div class="streak-number"><strong id="streak-count">0</strong> <span id="streak-unit">weeks</span></div><p id="streak-message">Complete a workout to start your streak.</p></div></div>
+      <div class="dashboard-greeting">
+        <p class="eyebrow" id="greeting-period">GOOD DAY</p>
+        <h2 id="greeting-title">Welcome to LIFTIO.</h2>
+        <p id="greeting-subtitle">Ready to make progress?</p>
+      </div>
+      <div class="streak-card"><div class="streak-flame" aria-hidden="true"><svg class="streak-icon" focusable="false"><use href="./icons/ui-icons.svg?v=0.3.0#streak"></use></svg></div><div class="streak-copy"><p class="eyebrow">CONSISTENCY STREAK</p><div class="streak-number"><strong id="streak-count">0</strong> <span id="streak-unit">weeks</span></div><p id="streak-message">Complete a workout this week to start your streak.</p></div></div>
       <div id="saved-workout-card" class="saved-workout-card" hidden></div>
-      <div class="today-card"><p class="eyebrow">TODAY'S WORKLOAD</p><h3 id="home-workout-title">Loading workout...</h3><p id="home-workout-description">Your scheduled session</p></div>
+      <div class="today-card dashboard-today-card">
+        <div><p class="eyebrow">TODAY'S TRAINING</p><h3 id="home-workout-title">Loading workout...</h3><p id="home-workout-description">Your scheduled session</p></div>
+        <div id="home-completion-state" class="home-completion-state" hidden></div>
+        <button id="start-workout-button" class="primary-button dashboard-start-button" type="button">Start Workout</button>
+      </div>
+      <div class="recent-activity-card">
+        <div class="recent-activity-heading"><div><p class="eyebrow">YOUR LATEST SESSION</p><h3>Recent activity</h3></div><button id="recent-activity-link" class="text-button" type="button">View history</button></div>
+        <div id="recent-activity-content"><p class="muted-copy">Your completed workouts will appear here.</p></div>
+      </div>
     </section>
     <section id="workout-section" class="page"><div class="section-heading"><div><p class="eyebrow">TODAY</p><h2 id="day-title">Loading workout...</h2></div><span id="workout-status" class="status">Ready</span></div><div id="exercise-list"></div></section>
     <section id="history-section" class="page"><h2>Workout History</h2><div id="history-list"></div></section>
@@ -49,28 +60,35 @@
     <section id="calendar-section" class="page"><h2>Calendar</h2><div id="calendar-content"></div></section>
     <section id="nutrition-section" class="page"><h2>Nutrition</h2><div id="nutrition-content"></div></section>
     <section id="settings-section" class="page">
-      <h2>Settings</h2><p>Customize how LIFTIO works.</p>
-      <section class="settings-category" id="settings-general">
-        <h3>General</h3>
-        <label class="setting-row" for="recommendations-setting">
-          <span><strong>Exercise recommendations</strong><small>Show previous weights and reps while logging an exercise.</small></span>
-          <input id="recommendations-setting" type="checkbox" checked>
-        </label>
+      <h2>Settings</h2><p>Manage your account and personalize LIFTIO.</p>
+      <section class="settings-category" id="settings-personalization">
+        <h3>Personalization</h3>
+        <p>Make LIFTIO feel like yours.</p>
+        <label class="personalization-field" for="display-name-setting"><span>Display name</span><input id="display-name-setting" type="text" maxlength="32" autocomplete="nickname" placeholder="Your name"></label>
+        <label class="setting-row" for="greeting-enabled-setting"><span><strong>Personal greeting</strong><small>Show a time-based greeting on your Dashboard.</small></span><input id="greeting-enabled-setting" type="checkbox" checked></label>
+        <label class="setting-row" for="greeting-message-setting"><span><strong>Show welcome message</strong><small>Show the short message below your greeting.</small></span><input id="greeting-message-setting" type="checkbox" checked></label>
+        <p id="personalization-status" class="setting-feedback" role="status" aria-live="polite"></p>
       </section>
-      <section class="settings-category" id="settings-data"><h3>Data</h3><p>Manage and back up your workout history.</p></section>
-      <section class="settings-category" id="settings-updates">
-        <h3>Updates</h3>
+      <section class="settings-category" id="settings-account"><h3>Account</h3><p>Sign in to sync your workouts across devices, or continue using LIFTIO as a guest.</p></section>
+      <section class="settings-category" id="settings-workout">
+        <h3>Workout</h3>
+        <label class="setting-row" for="recommendations-setting"><span><strong>Exercise recommendations</strong><small>Show previous weights and reps while logging an exercise.</small></span><input id="recommendations-setting" type="checkbox" checked></label>
+      </section>
+      <section class="settings-category" id="settings-data"><h3>Data &amp; Backup</h3><p>Manage and back up your workout history.</p></section>
+      <section class="settings-category" id="settings-about">
+        <h3>App &amp; About</h3>
         <div class="settings-update-card"><div class="settings-update-copy"><h3>App Updates</h3><p>Check for the latest version of LIFTIO.</p></div><button id="check-for-updates-button" class="secondary-button" type="button">↻ Check for updates</button><p id="update-status" class="update-status" role="status" aria-live="polite"></p></div>
+        <p class="settings-version">LIFTIO v0.3.0</p>
       </section>
     </section>
   </main>
   <nav class="bottom-nav" aria-label="Main navigation">
-    <button class="nav-button" data-page="history"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.8.1#history"></use></svg><span>History</span></button>
-    <button class="nav-button" data-page="progress"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.8.1#progress"></use></svg><span>Progress</span></button>
-    <button class="nav-button nav-workout" data-page="workout"><span class="nav-workout-icon"><svg class="ui-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.8.1#workout"></use></svg></span><span>Workout</span></button>
-    <button class="nav-button" data-page="calendar"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.8.1#calendar"></use></svg><span>Calendar</span></button>
-    <button class="nav-button" data-page="nutrition"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.2.8.1#nutrition"></use></svg><span>Nutrition</span></button>
+    <button class="nav-button active" data-page="home" aria-label="Dashboard"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.3.0#home"></use></svg><span>Dashboard</span></button>
+    <button class="nav-button" data-page="progress"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.3.0#progress"></use></svg><span>Progress</span></button>
+    <button class="nav-button nav-workout" data-page="workout"><span class="nav-workout-icon"><svg class="ui-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.3.0#workout"></use></svg></span><span>Workout</span></button>
+    <button class="nav-button" data-page="history"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.3.0#calendar"></use></svg><span>Calendar</span></button>
+    <button class="nav-button" data-page="nutrition"><svg class="nav-icon" aria-hidden="true"><use href="./icons/ui-icons.svg?v=0.3.0#nutrition"></use></svg><span>Nutrition</span></button>
   </nav>
-  <script type="module" src="app.js?v=0.2.8.1"></script>
+  <script type="module" src="app.js?v=0.3.0"></script>
 </body>
 </html>

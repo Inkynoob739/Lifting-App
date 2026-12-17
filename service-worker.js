@@ -1,4 +1,4 @@
-const APP_VERSION = "0.2.8.1";
+const APP_VERSION = "0.3.0";
 const CACHE_NAME = `liftio-v${APP_VERSION}`;
 const SUPABASE_MODULE = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 const APP_SHELL = [
@@ -6,7 +6,7 @@ const APP_SHELL = [
   `./app.js?v=${APP_VERSION}`, "./changelog.js", "./celebration.js", "./workout.js", "./guided-session.js", "./home.js",
   "./history.js", "./progress.js", "./calendar.js", "./nutrition.js",
   "./storage.js", "./records.js", "./backup.js", "./auth.js", "./cloud.js",
-  "./icons/favicon.svg", "./icons/icon-192.png", "./icons/icon-512.png", `./icons/ui-icons.svg?v=${APP_VERSION}`
+  "./personalization.js", "./onboarding.js", "./icons/favicon.svg", "./icons/icon-192.png", "./icons/icon-512.png", `./icons/ui-icons.svg?v=${APP_VERSION}`
 ];
 
 self.addEventListener("message", event => {
