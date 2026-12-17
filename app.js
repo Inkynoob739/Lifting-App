@@ -226,6 +226,8 @@ function showPage(pageName) {
   if (pageName === "nutrition") renderNutrition();
 }
 
+document.addEventListener("refresh-dashboard", renderHome);
+document.addEventListener("personalization-updated", renderHome);
 document.addEventListener("workouts-updated", refreshWorkoutViews);
 document.addEventListener("cloud-workouts-loaded", refreshWorkoutViews);
 document.addEventListener("guided-session-saved", updateSavedWorkoutHomeCard);

@@ -1,7 +1,7 @@
 import { supabase, getSession } from "./cloud.js";
 
 const KEY = "liftioPersonalization";
-const defaults = { displayName: "", greetingEnabled: true, messageEnabled: true };
+const defaults = { displayName: "", accountName: "", greetingEnabled: true, messageEnabled: true };
 function readLocal() {
   try { return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; }
   catch { return { ...defaults }; }
@@ -44,6 +44,7 @@ export async function initializePersonalization() {
       if (hasCloudSettings) {
         settings = {
           displayName: metadata.liftio_display_name ?? settings.displayName,
+          accountName: metadata.full_name || metadata.name || session.user.email?.split("@")[0] || "",
           greetingEnabled: metadata.liftio_greeting_enabled ?? settings.greetingEnabled,
           messageEnabled: metadata.liftio_message_enabled ?? settings.messageEnabled
         };
@@ -52,6 +53,7 @@ export async function initializePersonalization() {
     }
   } catch (error) { console.warn("Could not load account personalization:", error); }
   paint(settings);
+  document.dispatchEvent(new Event("refresh-dashboard"));
   const name = document.getElementById("display-name-setting");
   const greeting = document.getElementById("greeting-enabled-setting");
   const message = document.getElementById("greeting-message-setting");
@@ -76,6 +78,7 @@ export async function initializePersonalization() {
       if (metadata.liftio_display_name !== undefined) {
         settings = {
           displayName: metadata.liftio_display_name || "",
+          accountName: metadata.full_name || metadata.name || session.user.email?.split("@")[0] || "",
           greetingEnabled: metadata.liftio_greeting_enabled !== false,
           messageEnabled: metadata.liftio_message_enabled !== false
         };

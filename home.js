@@ -34,8 +34,9 @@ function renderGreeting() {
   const now = new Date();
   const hour = now.getHours();
   const period = hour >= 5 && hour < 12 ? "Good morning" : hour >= 12 && hour < 17 ? "Good afternoon" : "Good evening";
-  const settings = JSON.parse(localStorage.getItem("liftioPersonalization") || "{}");
-  const name = (settings.displayName || "").trim();
+  let settings = {};
+  try { settings = JSON.parse(localStorage.getItem("liftioPersonalization") || "{}"); } catch {}
+  const name = (settings.displayName || settings.accountName || "").trim();
   const enabled = settings.greetingEnabled !== false;
   const showMessage = settings.messageEnabled !== false;
   const periodEl = document.getElementById("greeting-period");

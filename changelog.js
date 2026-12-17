@@ -25,8 +25,8 @@ function showChangelog(user) {
         <h2 id="changelog-title">A more personal, streamlined LIFTIO experience.</h2>
         <ul>
           <li>Introduced a redesigned Dashboard with time-based greetings, recent activity, and scheduled-workout completion feedback.</li>
-          <li>Kept the v0.2.8 update-system changes in place; this build primarily advances the app and worker version to v0.3.0.</li>
-          <li>Use Settings → Check for updates to verify that the active worker reports v0.3.0 after installation.</li>
+          <li>Added Personalization settings for display name and greeting preferences, plus a first-run onboarding flow.</li>
+          <li>Existing guest workout history and cloud-sync records are retained; onboarding never requires an account.</li>
           <li>Existing workout history, guest data, and cloud-sync records are preserved.</li>
         </ul>
         <button type="button" class="primary-button" data-dismiss-changelog>Got it</button>
